@@ -1,8 +1,11 @@
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../l10n/textos.dart';
 import '../../models/usuario/usuario_sesion_model.dart';
 import '../../services/usuario/usuario_sesion_service.dart';
+import '../../services/usuario/perfil_usuario_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_dimensions.dart';
 import '../../widgets/sitio/sitio_avatar_perfil.dart';
@@ -14,13 +17,7 @@ import '../usuario/mis_reservas_screen.dart';
 import '../usuario/preferencias_screen.dart';
 
 class PerfilPublicoScreen extends StatelessWidget {
-  const PerfilPublicoScreen({
-    super.key,
-  });
-
-  // ============================================================
-  // BUILD
-  // ============================================================
+  const PerfilPublicoScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -28,9 +25,7 @@ class PerfilPublicoScreen extends StatelessWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(
-          context.t('perfil.titulo'),
-        ),
+        title: Text(context.t('perfil.titulo')),
       ),
       body: SafeArea(
         child: ValueListenableBuilder<UsuarioSesionModel?>(
@@ -54,12 +49,10 @@ class PerfilPublicoScreen extends StatelessWidget {
   }
 
   // ============================================================
-  // PERFIL SIN SESIÓN (SE CONSERVA EL DISEÑO ACTUAL)
+  // PERFIL SIN SESIÓN
   // ============================================================
 
-  Widget _construirPublico(
-    BuildContext context,
-  ) {
+  Widget _construirPublico(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -153,12 +146,8 @@ class PerfilPublicoScreen extends StatelessWidget {
                 '/login-usuario',
               );
             },
-            icon: const Icon(
-              Icons.login_rounded,
-            ),
-            label: Text(
-              context.t('perfil.pub.entrar'),
-            ),
+            icon: const Icon(Icons.login_rounded),
+            label: Text(context.t('perfil.pub.entrar')),
           ),
         ),
         const SizedBox(
@@ -176,9 +165,7 @@ class PerfilPublicoScreen extends StatelessWidget {
             icon: const Icon(
               Icons.person_add_alt_1_rounded,
             ),
-            label: Text(
-              context.t('perfil.pub.crear'),
-            ),
+            label: Text(context.t('perfil.pub.crear')),
           ),
         ),
         const SizedBox(
@@ -226,9 +213,9 @@ class PerfilPublicoScreen extends StatelessWidget {
   }
 }
 
-// ======================================================================
+// =====================================================================
 // PERFIL CON SESIÓN
-// ======================================================================
+// =====================================================================
 
 class _PerfilCuenta extends StatefulWidget {
   final UsuarioSesionModel sesion;
@@ -242,6 +229,8 @@ class _PerfilCuenta extends StatefulWidget {
 }
 
 class _PerfilCuentaState extends State<_PerfilCuenta> {
+  bool _subiendoFoto = false;
+
   // ============================================================
   // NAVEGACIÓN
   // ============================================================
@@ -251,6 +240,62 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
       context,
       MaterialPageRoute(builder: (_) => pantalla),
     );
+  }
+
+  // ============================================================
+  // SELECCIONAR FOTOGRAFÍA DE LA GALERÍA
+  // ============================================================
+
+  Future<void> _seleccionarFotoGaleria() async {
+    if (_subiendoFoto) return;
+
+    try {
+      final picker = ImagePicker();
+
+      final XFile? imagen = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1200,
+      );
+
+      if (imagen == null || !mounted) return;
+
+      setState(() {
+        _subiendoFoto = true;
+      });
+
+      final resultado =
+          await PerfilUsuarioService.subirFotoPerfil(imagen);
+
+      if (!mounted) return;
+
+      setState(() {
+        _subiendoFoto = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            resultado['mensaje']?.toString() ??
+                'No se pudo actualizar la fotografía.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _subiendoFoto = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ocurrió un error al seleccionar la fotografía.',
+          ),
+        ),
+      );
+    }
   }
 
   // ============================================================
@@ -290,15 +335,10 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
       },
     );
 
-    if (confirmar != true) {
-      return;
-    }
+    if (confirmar != true) return;
 
-    // Al limpiar la sesión, esta pantalla vuelve sola a
-    // su versión pública gracias a sesionActual.
-    // También cierra Google Sign-In. El Shell escucha el cambio de
-    // sesión, descarta las pantallas privadas y vuelve al Inicio.
-    await UsuarioSesionService.instance.cerrarSesionCompleta();
+    await UsuarioSesionService.instance
+        .cerrarSesionCompleta();
   }
 
   // ============================================================
@@ -322,79 +362,125 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _construirCabecera(sesion, nombre),
+
           const SizedBox(
             height: AppDimensions.sectionGap,
           ),
+
           _TituloSeccion(context.t('perfil.miCuenta')),
+
           const SizedBox(
             height: AppDimensions.spacingMd,
           ),
+
           _OpcionCuenta(
             icono: Icons.event_available_rounded,
             titulo: context.t('perfil.misReservas'),
             descripcion: context.t('perfil.misReservas.desc'),
-            onTap: () => _abrir(const MisReservasScreen()),
+            onTap: () => _abrir(
+              const MisReservasScreen(),
+            ),
           ),
+
           const SizedBox(
             height: AppDimensions.spacingMd,
           ),
+
           _OpcionCuenta(
             icono: Icons.edit_rounded,
             titulo: context.t('perfil.editar'),
             descripcion: context.t('perfil.editar.desc'),
-            onTap: () => _abrir(const EditarPerfilScreen()),
+            onTap: () => _abrir(
+              const EditarPerfilScreen(),
+            ),
           ),
+
           const SizedBox(
             height: AppDimensions.spacingMd,
           ),
+
+          // AVATAR CAFETERO
           _OpcionCuenta(
             icono: Icons.face_retouching_natural_rounded,
-            titulo: context.t('perfil.avatar'),
-            descripcion: context.t('perfil.avatar.desc'),
-            onTap: () => _abrir(const CrearAvatarScreen()),
+            titulo: 'Mi avatar cafetero',
+            descripcion:
+                'Personaliza tu avatar de perfil',
+            onTap: () => _abrir(
+              const CrearAvatarScreen(),
+            ),
           ),
+
+          const SizedBox(
+            height: AppDimensions.spacingMd,
+          ),
+
+          // FOTOGRAFÍA DE LA GALERÍA
+          _OpcionCuenta(
+            icono: Icons.photo_library_rounded,
+            titulo: 'Mi fotografía de perfil',
+            descripcion: _subiendoFoto
+                ? 'Subiendo fotografía...'
+                : 'Selecciona una fotografía desde tu galería',
+            onTap: _seleccionarFotoGaleria,
+            cargando: _subiendoFoto,
+          ),
+
           const SizedBox(
             height: AppDimensions.sectionGap,
           ),
+
           _TituloSeccion(context.t('perfil.aplicacion')),
+
           const SizedBox(
             height: AppDimensions.spacingMd,
           ),
+
           _OpcionCuenta(
             icono: Icons.text_fields_rounded,
             titulo: context.t('pref.titulo'),
-            descripcion: context.t('perfil.preferencias.desc'),
-            onTap: () => _abrir(const PreferenciasScreen()),
+            descripcion:
+                context.t('perfil.preferencias.desc'),
+            onTap: () => _abrir(
+              const PreferenciasScreen(),
+            ),
           ),
+
           const SizedBox(
             height: AppDimensions.spacingMd,
           ),
+
           _OpcionCuenta(
             icono: Icons.support_agent_rounded,
             titulo: AyudaTextos.titulo,
             descripcion: AyudaTextos.descripcion,
-            onTap: () => _abrir(const AyudaSoporteScreen()),
+            onTap: () => _abrir(
+              const AyudaSoporteScreen(),
+            ),
           ),
+
           const SizedBox(
             height: AppDimensions.sectionGap,
           ),
+
           SizedBox(
             height: AppDimensions.buttonHeightLarge,
             child: OutlinedButton.icon(
               onPressed: _cerrarSesion,
-              icon: const Icon(
-                Icons.logout_rounded,
-              ),
+              icon: const Icon(Icons.logout_rounded),
               label: Text(
                 context.t('perfil.cerrarSesion'),
               ),
             ),
           ),
+
           const SizedBox(
             height: AppDimensions.spacingMd,
           ),
+
           TextButton.icon(
-            onPressed: () => _abrir(const EliminarCuentaScreen()),
+            onPressed: () => _abrir(
+              const EliminarCuentaScreen(),
+            ),
             style: TextButton.styleFrom(
               foregroundColor: AppColors.error,
             ),
@@ -411,11 +497,7 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
   }
 
   // ============================================================
-  // CABECERA CON AVATAR
-  // ============================================================
-  //
-  // Prioridad: avatar cafetero (si el usuario lo activó) →
-  // foto de Google → ícono de persona.
+  // CABECERA SIN LÁPIZ
   // ============================================================
 
   Widget _construirCabecera(
@@ -437,54 +519,28 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
       ),
       child: Column(
         children: [
-          GestureDetector(
-            onTap: () => _abrir(const CrearAvatarScreen()),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(
-                    color: AppColors.secondary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: SitioAvatarPerfil(
-                    fotoPerfil: sesion.fotoPerfil,
-                    avatar: sesion.avatar,
-                    nombre: sesion.nombreCompleto,
-                    radio: radio,
-                    colorFondo: AppColors.cream,
-                    colorIcono: AppColors.primary,
-                  ),
-                ),
-                Positioned(
-                  right: -2,
-                  bottom: -2,
-                  child: Container(
-                    padding: const EdgeInsets.all(
-                      AppDimensions.spacingXs + 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.secondary,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.surfaceGreen,
-                        width: 2,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.edit_rounded,
-                      size: AppDimensions.iconSm,
-                      color: AppColors.white,
-                    ),
-                  ),
-                ),
-              ],
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: const BoxDecoration(
+              color: AppColors.secondary,
+              shape: BoxShape.circle,
+            ),
+            child: SitioAvatarPerfil(
+              fotoPerfil: sesion.fotoPerfil,
+              fotoPerfilPersonalizada:
+                  sesion.fotoPerfilPersonalizada,
+              avatar: sesion.avatar,
+              nombre: sesion.nombreCompleto,
+              radio: radio,
+              colorFondo: AppColors.cream,
+              colorIcono: AppColors.primary,
             ),
           ),
+
           const SizedBox(
             height: AppDimensions.spacingLg,
           ),
+
           Text(
             nombre,
             textAlign: TextAlign.center,
@@ -494,9 +550,11 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
               fontWeight: FontWeight.w800,
             ),
           ),
+
           const SizedBox(
             height: AppDimensions.spacingXs,
           ),
+
           Text(
             sesion.correo,
             textAlign: TextAlign.center,
@@ -512,9 +570,9 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
   }
 }
 
-// ======================================================================
+// =====================================================================
 // TÍTULO DE SECCIÓN
-// ======================================================================
+// =====================================================================
 
 class _TituloSeccion extends StatelessWidget {
   final String texto;
@@ -534,21 +592,23 @@ class _TituloSeccion extends StatelessWidget {
   }
 }
 
-// ======================================================================
+// =====================================================================
 // OPCIÓN DE CUENTA
-// ======================================================================
+// =====================================================================
 
 class _OpcionCuenta extends StatelessWidget {
   final IconData icono;
   final String titulo;
   final String descripcion;
   final VoidCallback onTap;
+  final bool cargando;
 
   const _OpcionCuenta({
     required this.icono,
     required this.titulo,
     required this.descripcion,
     required this.onTap,
+    this.cargando = false,
   });
 
   @override
@@ -559,7 +619,7 @@ class _OpcionCuenta extends StatelessWidget {
         AppDimensions.cardRadius,
       ),
       child: InkWell(
-        onTap: onTap,
+        onTap: cargando ? null : onTap,
         borderRadius: BorderRadius.circular(
           AppDimensions.cardRadius,
         ),
@@ -577,14 +637,26 @@ class _OpcionCuenta extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(
-                icono,
-                color: AppColors.secondary,
-                size: AppDimensions.iconLg,
-              ),
+              if (cargando)
+                const SizedBox(
+                  width: AppDimensions.iconLg,
+                  height: AppDimensions.iconLg,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.secondary,
+                  ),
+                )
+              else
+                Icon(
+                  icono,
+                  color: AppColors.secondary,
+                  size: AppDimensions.iconLg,
+                ),
+
               const SizedBox(
                 width: AppDimensions.spacingMd,
               ),
+
               Expanded(
                 child: Column(
                   crossAxisAlignment:
@@ -611,6 +683,7 @@ class _OpcionCuenta extends StatelessWidget {
                   ],
                 ),
               ),
+
               const Icon(
                 Icons.chevron_right_rounded,
                 color: AppColors.textSecondary,

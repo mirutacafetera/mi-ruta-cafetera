@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'avatar_cafetero_model.dart';
@@ -11,9 +12,14 @@ class UsuarioSesionModel {
   final String correo;
   final String telefono;
   final String ciudad;
+
+  // Fotografía de Google.
   final String fotoPerfil;
 
-  // Avatar cafetero (opcional). Null si el backend no lo envía.
+  // Fotografía seleccionada desde la galería.
+  final String fotoPerfilPersonalizada;
+
+  // Avatar cafetero (opcional).
   final AvatarCafeteroModel? avatar;
 
   const UsuarioSesionModel({
@@ -25,15 +31,12 @@ class UsuarioSesionModel {
     required this.telefono,
     required this.ciudad,
     required this.fotoPerfil,
+    this.fotoPerfilPersonalizada = '',
     this.avatar,
   });
 
   // ============================================================
   // RESPUESTA DEL BACKEND → MODELO
-  // ============================================================
-  //
-  // Sirve para /usuarios/login y /usuarios/login-google,
-  // que devuelven: { token, usuario: { id, nombre, ... } }
   // ============================================================
 
   factory UsuarioSesionModel.fromRespuesta({
@@ -49,6 +52,8 @@ class UsuarioSesionModel {
       telefono: (usuario['telefono'] ?? '').toString(),
       ciudad: (usuario['ciudad'] ?? '').toString(),
       fotoPerfil: (usuario['fotoPerfil'] ?? '').toString(),
+      fotoPerfilPersonalizada:
+          (usuario['fotoPerfilPersonalizada'] ?? '').toString(),
       avatar: AvatarCafeteroModel.desdeDinamico(usuario['avatar']),
     );
   }
@@ -67,6 +72,8 @@ class UsuarioSesionModel {
       telefono: (json['telefono'] ?? '').toString(),
       ciudad: (json['ciudad'] ?? '').toString(),
       fotoPerfil: (json['fotoPerfil'] ?? '').toString(),
+      fotoPerfilPersonalizada:
+          (json['fotoPerfilPersonalizada'] ?? '').toString(),
       avatar: AvatarCafeteroModel.desdeDinamico(json['avatar']),
     );
   }
@@ -81,16 +88,13 @@ class UsuarioSesionModel {
       'telefono': telefono,
       'ciudad': ciudad,
       'fotoPerfil': fotoPerfil,
+      'fotoPerfilPersonalizada': fotoPerfilPersonalizada,
       if (avatar != null) 'avatar': avatar!.toJson(),
     };
   }
 
   // ============================================================
   // MAPA COMPATIBLE CON HomeUsuarioScreen
-  // ============================================================
-  //
-  // HomeUsuarioScreen recibe `usuario` como Map<String, dynamic>.
-  // Se conserva esa firma para no modificar la pantalla.
   // ============================================================
 
   Map<String, dynamic> toUsuarioMap() {
@@ -102,9 +106,14 @@ class UsuarioSesionModel {
       'telefono': telefono,
       'ciudad': ciudad,
       'fotoPerfil': fotoPerfil,
+      'fotoPerfilPersonalizada': fotoPerfilPersonalizada,
       if (avatar != null) 'avatar': avatar!.toJson(),
     };
   }
+
+  // ============================================================
+  // COPIAR MODELO
+  // ============================================================
 
   UsuarioSesionModel copyWith({
     String? nombre,
@@ -112,6 +121,7 @@ class UsuarioSesionModel {
     String? telefono,
     String? ciudad,
     String? fotoPerfil,
+    String? fotoPerfilPersonalizada,
     AvatarCafeteroModel? avatar,
   }) {
     return UsuarioSesionModel(
@@ -123,6 +133,8 @@ class UsuarioSesionModel {
       telefono: telefono ?? this.telefono,
       ciudad: ciudad ?? this.ciudad,
       fotoPerfil: fotoPerfil ?? this.fotoPerfil,
+      fotoPerfilPersonalizada:
+          fotoPerfilPersonalizada ?? this.fotoPerfilPersonalizada,
       avatar: avatar ?? this.avatar,
     );
   }
@@ -133,11 +145,6 @@ class UsuarioSesionModel {
 
   // ============================================================
   // EXPIRACIÓN DEL JWT
-  // ============================================================
-  //
-  // Lee el campo "exp" del payload sin verificar la firma.
-  // La verificación real la hace siempre el backend; esto solo
-  // evita restaurar una sesión que ya se sabe caducada.
   // ============================================================
 
   bool get expirada {
