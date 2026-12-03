@@ -1,3 +1,4 @@
+
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
@@ -39,6 +40,7 @@ const usuarioPublico = (usuario) => {
     telefono: usuario.telefono,
     ciudad: usuario.ciudad,
     fotoPerfil: usuario.fotoPerfil,
+    fotoPerfilPersonalizada: usuario.fotoPerfilPersonalizada || '',
     avatar: {
       usar: avatar.usar === true,
       piel: avatar.piel,
@@ -479,6 +481,7 @@ const recuperarPassword = async (req, res) => {
     });
   }
 };
+
 const verificarCodigoRecuperacion = async (req, res) => {
   try {
     const { correo, codigo } = req.body;
@@ -678,6 +681,49 @@ const actualizarUsuario = async (req, res) => {
     });
   }
 };
+
+// ======================================================
+// SUBIR FOTOGRAFÍA DE PERFIL DESDE LA GALERÍA
+// ======================================================
+
+const subirFotoPerfilUsuario = async (req, res) => {
+  try {
+    if (req.usuario.rol !== 'usuario') {
+      return res.status(403).json({
+        mensaje: 'No tienes permisos para esta acción'
+      });
+    }
+
+    if (!req.file || !req.file.path) {
+      return res.status(400).json({
+        mensaje: 'Debes seleccionar una fotografía'
+      });
+    }
+
+    const usuario = await Usuario.findById(req.usuario.id);
+
+    if (!usuario || usuario.eliminadoAt || usuario.activo === false) {
+      return res.status(404).json({
+        mensaje: 'Usuario no encontrado'
+      });
+    }
+
+    usuario.fotoPerfilPersonalizada = req.file.path;
+    await usuario.save();
+
+    return res.status(200).json({
+      mensaje: 'Fotografía de perfil actualizada correctamente',
+      usuario: usuarioPublico(usuario)
+    });
+  } catch (error) {
+    console.error('Error al subir fotografía de perfil:', error);
+
+    return res.status(500).json({
+      mensaje: 'No se pudo actualizar la fotografía de perfil'
+    });
+  }
+};
+
 const MAX_EDAD_ID_TOKEN_SEGUNDOS = 10 * 60;
 
 const esCuentaGoogle = (usuario) =>
@@ -828,6 +874,7 @@ const eliminarDatosYAnonimizar = async (
   usuario.telefono = '';
   usuario.ciudad = '';
   usuario.fotoPerfil = '';
+  usuario.fotoPerfilPersonalizada = '';
   usuario.avatar = { usar: false };
   usuario.correoVerificado = false;
   usuario.codigoVerificacion = null;
@@ -896,14 +943,13 @@ const eliminarUsuario = async (req, res) => {
     const fechaEliminacion = new Date();
 
     const datosEliminacion = {
-     tipo: 'usuario',
-     usuarioNombre: `${usuario.nombre} ${usuario.apellido}`.trim(),
-     usuarioCorreo: usuario.correo,
-     responsableId: usuario._id,
-     responsableNombre: 'El propio usuario',  
-     fecha: fechaEliminacion,
-     motivo: 'El usuario solicitó eliminar su propia cuenta'
-     
+      tipo: 'usuario',
+      usuarioNombre: `${usuario.nombre} ${usuario.apellido}`.trim(),
+      usuarioCorreo: usuario.correo,
+      responsableId: usuario._id,
+      responsableNombre: 'El propio usuario',
+      fecha: fechaEliminacion,
+      motivo: 'El usuario solicitó eliminar su propia cuenta'
     };
 
     const sesion = await mongoose.startSession();
@@ -971,6 +1017,7 @@ module.exports = {
   restablecerPassword,
   obtenerMiPerfil,
   actualizarUsuario,
+  subirFotoPerfilUsuario,
   eliminarUsuario,
   usuarioPublico
 };

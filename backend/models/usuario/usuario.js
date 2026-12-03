@@ -1,3 +1,4 @@
+
 const mongoose = require('mongoose');
 
 // =====================================================
@@ -53,6 +54,15 @@ const usuarioSchema = new mongoose.Schema(
     },
 
     fotoPerfil: {
+      type: String,
+      default: ''
+    },
+
+    // ==================================================
+    // FOTO DE PERFIL PERSONALIZADA
+    // ==================================================
+
+    fotoPerfilPersonalizada: {
       type: String,
       default: ''
     },

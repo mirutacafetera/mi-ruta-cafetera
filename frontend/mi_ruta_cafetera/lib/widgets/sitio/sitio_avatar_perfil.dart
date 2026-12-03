@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../../models/usuario/avatar_cafetero_model.dart';
@@ -5,19 +6,19 @@ import '../usuario/avatar_cafetero.dart';
 
 class SitioAvatarPerfil extends StatelessWidget {
   final String? fotoPerfil;
+  final String? fotoPerfilPersonalizada;
   final String nombre;
   final double radio;
   final Color colorFondo;
   final Color colorIcono;
 
-  // Avatar cafetero opcional. Solo se muestra cuando el usuario
-  // lo activó (avatar.usar == true); en cualquier otro caso se
-  // conserva el comportamiento anterior (foto o ícono).
+  // Avatar cafetero opcional.
   final AvatarCafeteroModel? avatar;
 
   const SitioAvatarPerfil({
     super.key,
     required this.fotoPerfil,
+    this.fotoPerfilPersonalizada,
     required this.nombre,
     this.radio = 24,
     this.colorFondo = const Color(0xFF194F3A),
@@ -27,6 +28,7 @@ class SitioAvatarPerfil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 1. Avatar cafetero activo.
     final avatarActivo = avatar;
 
     if (avatarActivo != null && avatarActivo.usar) {
@@ -39,9 +41,17 @@ class SitioAvatarPerfil extends StatelessWidget {
       );
     }
 
-    final foto = fotoPerfil?.trim();
+    // 2. Fotografía personalizada de la galería.
+    // 3. Fotografía de Google.
+    final fotoPersonalizada = fotoPerfilPersonalizada?.trim();
+
+    final foto = fotoPersonalizada != null &&
+            fotoPersonalizada.isNotEmpty
+        ? fotoPersonalizada
+        : fotoPerfil?.trim();
 
     final uri = foto == null ? null : Uri.tryParse(foto);
+
     final fotoValida = uri != null &&
         (uri.scheme == 'https' || uri.scheme == 'http') &&
         uri.host.isNotEmpty;

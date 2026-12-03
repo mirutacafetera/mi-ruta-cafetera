@@ -1,3 +1,4 @@
+
 const express = require('express');
 
 const router = express.Router();
@@ -8,6 +9,10 @@ const {
   '../../middlewares/ratelimitmiddleware'
 );
 
+// ======================================================
+// LÍMITES DE SOLICITUDES
+// ======================================================
+
 // Edición del perfil: 30 solicitudes cada 10 minutos.
 const limitarEdicion = crearLimitador({
   ventanaMs: 10 * 60 * 1000,
@@ -16,8 +21,7 @@ const limitarEdicion = crearLimitador({
     'Has hecho muchos cambios seguidos. Intenta de nuevo en unos minutos.'
 });
 
-// Eliminación de cuenta: 5 intentos cada 10 minutos
-// (protege la comprobación de contraseña).
+// Eliminación de cuenta: 5 intentos cada 10 minutos.
 const limitarEliminacion = crearLimitador({
   ventanaMs: 10 * 60 * 1000,
   maximo: 5,
@@ -25,9 +29,7 @@ const limitarEliminacion = crearLimitador({
     'Demasiados intentos. Intenta de nuevo en unos minutos.'
 });
 
-// Recuperación de contraseña. Se limita por IP y por correo para
-// frenar el envío masivo de códigos y la adivinanza del código de
-// 6 dígitos. Los límites aplican exista o no el correo.
+// Recuperación de contraseña.
 const claveCorreo = (req) =>
   `correo:${String(req.body?.correo ?? '').trim().toLowerCase().slice(0, 254)}`;
 
@@ -71,11 +73,19 @@ const limitarRestablecer = crearLimitador({
   clave: (req) => `restablecer-ip:${req.ip}`
 });
 
+// ======================================================
+// AUTENTICACIÓN CON GOOGLE
+// ======================================================
+
 const {
   loginWithGoogle
 } = require(
   '../../controllers/usuario/google.controller'
 );
+
+// ======================================================
+// MIDDLEWARES
+// ======================================================
 
 const {
   verificarToken
@@ -83,19 +93,33 @@ const {
   '../../middlewares/authmiddleware'
 );
 
+// Middleware para subir fotografías de perfil a Cloudinary.
+const {
+  uploadFotoUsuario
+} = require(
+  '../../middlewares/uploadmiddleware'
+);
+
+// ======================================================
+// CONTROLADORES DE USUARIO
+// ======================================================
+
 const {
   registrarUsuario,
   verificarCorreo,
   iniciarSesionUsuario,
   obtenerMiPerfil,
   actualizarUsuario,
-  eliminarUsuario
+  eliminarUsuario,
+  subirFotoPerfilUsuario
 } = require(
   '../../controllers/usuario/usuario.controller'
 );
 
-// Recuperación de contraseña (controlador propio; las funciones
-// anteriores de usuario.controller.js ya no se enlazan a rutas).
+// ======================================================
+// RECUPERACIÓN DE CONTRASEÑA
+// ======================================================
+
 const {
   recuperarPassword,
   verificarCodigoRecuperacion,
@@ -108,31 +132,31 @@ const {
 // AUTENTICACIÓN DE USUARIOS
 // ======================================================
 
-// Registrar usuario
+// Registrar usuario.
 router.post(
   '/registrar',
   registrarUsuario
 );
 
-// Verificar correo
+// Verificar correo.
 router.post(
   '/verificar-correo',
   verificarCorreo
 );
 
-// Iniciar sesión
+// Iniciar sesión.
 router.post(
   '/login',
   iniciarSesionUsuario
 );
 
-// Iniciar sesión con Google
+// Iniciar sesión con Google.
 router.post(
   '/login-google',
   loginWithGoogle
 );
 
-// Recuperar contraseña
+// Recuperar contraseña.
 router.post(
   '/recuperar-password',
   limitarSolicitudIp,
@@ -140,7 +164,7 @@ router.post(
   recuperarPassword
 );
 
-// Verificar código de recuperación
+// Verificar código de recuperación.
 router.post(
   '/verificar-codigo-recuperacion',
   limitarVerificacionIp,
@@ -148,7 +172,7 @@ router.post(
   verificarCodigoRecuperacion
 );
 
-// Restablecer contraseña
+// Restablecer contraseña.
 router.post(
   '/restablecer-password',
   limitarRestablecer,
@@ -159,14 +183,30 @@ router.post(
 // USUARIO
 // ======================================================
 
-// Obtener mi perfil
+// Obtener mi perfil.
 router.get(
   '/perfil',
   verificarToken,
   obtenerMiPerfil
 );
 
-// Actualizar mi perfil (nombre, apellido, teléfono, ciudad, foto y avatar)
+// ======================================================
+// FOTOGRAFÍA DE PERFIL PERSONALIZADA
+// ======================================================
+
+// Subir o actualizar fotografía desde la galería del teléfono.
+router.post(
+  '/foto-perfil',
+  verificarToken,
+  uploadFotoUsuario.single('foto'),
+  subirFotoPerfilUsuario
+);
+
+// ======================================================
+// ACTUALIZAR PERFIL
+// ======================================================
+
+// Actualizar datos del perfil, foto de Google y avatar cafetero.
 router.put(
   '/:id',
   verificarToken,
@@ -174,7 +214,10 @@ router.put(
   actualizarUsuario
 );
 
-// Eliminar cuenta (anonimiza; exige confirmación e identidad)
+// ======================================================
+// ELIMINAR CUENTA
+// ======================================================
+
 router.delete(
   '/:id',
   verificarToken,
@@ -183,4 +226,3 @@ router.delete(
 );
 
 module.exports = router;
-

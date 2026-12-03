@@ -96,6 +96,30 @@ const uploadFotoAdmin = multer({
 });
 
 // ============================================================
+// CARGA DE FOTOGRAFÍAS DE PERFIL DE USUARIOS
+// ============================================================
+
+const storageFotosUsuario = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: 'mi-ruta-cafetera/usuarios',
+    allowed_formats: EXTENSIONES_IMAGEN,
+    transformation: [
+      { width: 800, height: 800, crop: 'limit' },
+    ],
+  },
+});
+
+const uploadFotoUsuario = multer({
+  storage: storageFotosUsuario,
+  fileFilter: filtroImagenes,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    files: 1,
+  },
+});
+
+// ============================================================
 // CARGA DE AUDIOGUÍAS
 // Cloudinary almacena audio mediante resource_type: video.
 // ============================================================
@@ -188,4 +212,5 @@ module.exports = {
   upload,
   uploadAudio,
   uploadFotoAdmin,
+  uploadFotoUsuario,
 };

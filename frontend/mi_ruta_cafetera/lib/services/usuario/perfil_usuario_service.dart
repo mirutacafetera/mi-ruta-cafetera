@@ -1,7 +1,9 @@
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 import '../../config/api_config.dart';
 import '../../models/usuario/avatar_cafetero_model.dart';
@@ -10,21 +12,6 @@ import 'usuario_sesion_service.dart';
 
 // ============================================================
 // PERFIL DEL USUARIO
-// ============================================================
-//
-// Usa los endpoints existentes del backend:
-//
-//   GET    /usuarios/perfil   (token)
-//   PUT    /usuarios/:id      (token, solo el propio usuario)
-//   DELETE /usuarios/:id      (token, solo el propio usuario)
-//
-// Todos los métodos devuelven un mapa con:
-//   exito   bool
-//   mensaje String
-//   codigo  int?   (status HTTP; útil para distinguir 401)
-//
-// Cuando el backend devuelve el usuario actualizado, la sesión
-// local (UsuarioSesionService) se actualiza conservando el token.
 // ============================================================
 
 class PerfilUsuarioService {
@@ -42,7 +29,8 @@ class PerfilUsuarioService {
   // ============================================================
 
   static Future<Map<String, dynamic>> obtenerPerfil() async {
-    final sesion = UsuarioSesionService.instance.sesionActual.value;
+    final sesion =
+        UsuarioSesionService.instance.sesionActual.value;
 
     if (sesion == null) {
       return _sinSesion();
@@ -58,22 +46,24 @@ class PerfilUsuarioService {
 
       final data = _decodificar(response.body);
 
-      if (response.statusCode == 200 && data['usuario'] is Map) {
+      if (response.statusCode == 200 &&
+          data['usuario'] is Map) {
         await _guardarUsuario(sesion, data['usuario']);
 
         return {
           'exito': true,
           'mensaje': '',
           'codigo': response.statusCode,
-          // true si la cuenta se creó con Google (la identidad se
-          // confirma con Google en vez de con contraseña).
           'cuentaGoogle':
               (data['usuario'] as Map)['cuentaGoogle'] == true,
         };
       }
 
-      return _fallo(response.statusCode, data,
-          'No fue posible cargar tu perfil');
+      return _fallo(
+        response.statusCode,
+        data,
+        'No fue posible cargar tu perfil',
+      );
     } catch (e) {
       debugPrint('Error consultando perfil: $e');
       return _errorConexion(e);
@@ -82,10 +72,6 @@ class PerfilUsuarioService {
 
   // ============================================================
   // ACTUALIZAR DATOS PERSONALES
-  // ============================================================
-  //
-  // Solo se envían los campos indicados. El correo no se puede
-  // modificar desde aquí (el backend lo ignora).
   // ============================================================
 
   static Future<Map<String, dynamic>> actualizarDatos({
@@ -103,19 +89,97 @@ class PerfilUsuarioService {
   }
 
   // ============================================================
-  // ACTUALIZAR AVATAR
+  // ACTUALIZAR AVATAR CAFETERO
   // ============================================================
 
   static Future<Map<String, dynamic>> actualizarAvatar(
     AvatarCafeteroModel avatar,
   ) {
-    return _actualizar({'avatar': avatar.toJson()});
+    return _actualizar({
+      'avatar': avatar.toJson(),
+    });
   }
+
+  // ============================================================
+  // SUBIR FOTOGRAFÍA PERSONALIZADA DESDE LA GALERÍA
+  // ============================================================
+
+  static Future<Map<String, dynamic>> subirFotoPerfil(
+    XFile fotografia,
+  ) async {
+    final sesion =
+        UsuarioSesionService.instance.sesionActual.value;
+
+    if (sesion == null) {
+      return _sinSesion();
+    }
+
+    try {
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse(
+          '${ApiConfig.baseUrl}/usuarios/foto-perfil',
+        ),
+      );
+
+      // Autenticación del usuario.
+      request.headers['Authorization'] =
+          'Bearer ${sesion.token}';
+
+      // Archivo esperado por Multer: foto.
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'foto',
+          fotografia.path,
+          filename: fotografia.name,
+        ),
+      );
+
+      final streamed = await request
+          .send()
+          .timeout(const Duration(seconds: 30));
+
+      final response =
+          await http.Response.fromStream(streamed);
+
+      final data = _decodificar(response.body);
+
+      if (response.statusCode == 200 &&
+          data['usuario'] is Map) {
+        await _guardarUsuario(sesion, data['usuario']);
+
+        return {
+          'exito': true,
+          'mensaje': data['mensaje'] ??
+              'Fotografía de perfil actualizada correctamente',
+          'codigo': response.statusCode,
+          'fotoPerfilPersonalizada':
+              (data['usuario'] as Map)
+                  ['fotoPerfilPersonalizada'] ??
+              '',
+        };
+      }
+
+      return _fallo(
+        response.statusCode,
+        data,
+        'No fue posible subir la fotografía',
+      );
+    } catch (e) {
+      debugPrint('Error subiendo fotografía de perfil: $e');
+      return _errorConexion(e);
+    }
+  }
+
+  // ============================================================
+  // ACTUALIZAR PERFIL EN EL BACKEND
+  // ============================================================
 
   static Future<Map<String, dynamic>> _actualizar(
     Map<String, dynamic> cambios,
   ) async {
-    final sesion = UsuarioSesionService.instance.sesionActual.value;
+    final sesion =
+        UsuarioSesionService.instance.sesionActual.value;
 
     if (sesion == null) {
       return _sinSesion();
@@ -124,7 +188,9 @@ class PerfilUsuarioService {
     try {
       final response = await http
           .put(
-            Uri.parse('${ApiConfig.baseUrl}/usuarios/${sesion.id}'),
+            Uri.parse(
+              '${ApiConfig.baseUrl}/usuarios/${sesion.id}',
+            ),
             headers: _cabeceras(sesion.token),
             body: jsonEncode(cambios),
           )
@@ -132,7 +198,8 @@ class PerfilUsuarioService {
 
       final data = _decodificar(response.body);
 
-      if (response.statusCode == 200 && data['usuario'] is Map) {
+      if (response.statusCode == 200 &&
+          data['usuario'] is Map) {
         await _guardarUsuario(sesion, data['usuario']);
 
         return {
@@ -143,8 +210,11 @@ class PerfilUsuarioService {
         };
       }
 
-      return _fallo(response.statusCode, data,
-          'No fue posible guardar los cambios');
+      return _fallo(
+        response.statusCode,
+        data,
+        'No fue posible guardar los cambios',
+      );
     } catch (e) {
       debugPrint('Error actualizando perfil: $e');
       return _errorConexion(e);
@@ -154,19 +224,13 @@ class PerfilUsuarioService {
   // ============================================================
   // ELIMINAR (ANONIMIZAR) MI CUENTA
   // ============================================================
-  //
-  // Cuenta con contraseña → se envía `password`.
-  // Cuenta de Google      → se envía `idToken` recién obtenido.
-  //
-  // El backend exige `confirmar: true`. Si todo sale bien, la
-  // sesión local se cierra desde la pantalla que llama.
-  // ============================================================
 
   static Future<Map<String, dynamic>> eliminarCuenta({
     String? password,
     String? idToken,
   }) async {
-    final sesion = UsuarioSesionService.instance.sesionActual.value;
+    final sesion =
+        UsuarioSesionService.instance.sesionActual.value;
 
     if (sesion == null) {
       return _sinSesion();
@@ -175,10 +239,13 @@ class PerfilUsuarioService {
     try {
       final request = http.Request(
         'DELETE',
-        Uri.parse('${ApiConfig.baseUrl}/usuarios/${sesion.id}'),
+        Uri.parse(
+          '${ApiConfig.baseUrl}/usuarios/${sesion.id}',
+        ),
       );
 
       request.headers.addAll(_cabeceras(sesion.token));
+
       request.body = jsonEncode({
         'confirmar': true,
         'password': ?password,
@@ -189,7 +256,8 @@ class PerfilUsuarioService {
           .send()
           .timeout(const Duration(seconds: 15));
 
-      final response = await http.Response.fromStream(streamed);
+      final response =
+          await http.Response.fromStream(streamed);
 
       final data = _decodificar(response.body);
 
@@ -202,8 +270,11 @@ class PerfilUsuarioService {
         };
       }
 
-      return _fallo(response.statusCode, data,
-          'No fue posible eliminar la cuenta');
+      return _fallo(
+        response.statusCode,
+        data,
+        'No fue posible eliminar la cuenta',
+      );
     } catch (e) {
       debugPrint('Error eliminando cuenta: $e');
       return _errorConexion(e);
