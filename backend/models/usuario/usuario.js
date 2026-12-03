@@ -68,6 +68,16 @@ const usuarioSchema = new mongoose.Schema(
     },
 
     // ==================================================
+    // IDENTIFICADOR PRIVADO DE CLOUDINARY
+    // ==================================================
+
+    fotoPerfilPersonalizadaPublicId: {
+      type: String,
+      default: '',
+      select: false
+    },
+
+    // ==================================================
     // AVATAR CAFETERO
     // ==================================================
 

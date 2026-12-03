@@ -1,4 +1,3 @@
-
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
@@ -13,6 +12,7 @@ const Notificacion = require('../../models/usuario/notificacion');
 const Ayuda = require('../../models/usuario/ayuda');
 const Visita = require('../../models/usuario/visita');
 const MapaOffline = require('../../models/usuario/mapaoffline');
+const cloudinary = require('../../config/cloudinary');
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const {
   enviarCodigoVerificacion,
@@ -694,13 +694,14 @@ const subirFotoPerfilUsuario = async (req, res) => {
       });
     }
 
-    if (!req.file || !req.file.path) {
+    if (!req.file || !req.file.path || !req.file.filename) {
       return res.status(400).json({
         mensaje: 'Debes seleccionar una fotografía'
       });
     }
 
-    const usuario = await Usuario.findById(req.usuario.id);
+    const usuario = await Usuario.findById(req.usuario.id)
+      .select('+fotoPerfilPersonalizadaPublicId');
 
     if (!usuario || usuario.eliminadoAt || usuario.activo === false) {
       return res.status(404).json({
@@ -708,8 +709,33 @@ const subirFotoPerfilUsuario = async (req, res) => {
       });
     }
 
+    const publicIdAnterior = usuario.fotoPerfilPersonalizadaPublicId;
+
     usuario.fotoPerfilPersonalizada = req.file.path;
+    usuario.fotoPerfilPersonalizadaPublicId = req.file.filename;
+
     await usuario.save();
+
+    if (publicIdAnterior && publicIdAnterior !== req.file.filename) {
+      try {
+        const resultadoAnterior = await cloudinary.uploader.destroy(
+          publicIdAnterior,
+          { resource_type: 'image' }
+        );
+
+        if (!['ok', 'not found'].includes(resultadoAnterior.result)) {
+          console.error(
+            'Cloudinary no confirmó la eliminación de la fotografía anterior:',
+            resultadoAnterior
+          );
+        }
+      } catch (errorCloudinary) {
+        console.error(
+          'No se pudo eliminar la fotografía anterior de Cloudinary:',
+          errorCloudinary
+        );
+      }
+    }
 
     return res.status(200).json({
       mensaje: 'Fotografía de perfil actualizada correctamente',
@@ -720,6 +746,72 @@ const subirFotoPerfilUsuario = async (req, res) => {
 
     return res.status(500).json({
       mensaje: 'No se pudo actualizar la fotografía de perfil'
+    });
+  }
+};
+
+// ======================================================
+// ELIMINAR FOTOGRAFÍA DE PERFIL DE CLOUDINARY Y MONGODB
+// ======================================================
+
+const eliminarFotoPerfilUsuario = async (req, res) => {
+  try {
+    if (req.usuario.rol !== 'usuario') {
+      return res.status(403).json({
+        mensaje: 'No tienes permisos para esta acción'
+      });
+    }
+
+    const usuario = await Usuario.findById(req.usuario.id)
+      .select('+fotoPerfilPersonalizadaPublicId');
+
+    if (!usuario || usuario.eliminadoAt || usuario.activo === false) {
+      return res.status(404).json({
+        mensaje: 'Usuario no encontrado'
+      });
+    }
+
+    if (!usuario.fotoPerfilPersonalizada) {
+      return res.status(404).json({
+        mensaje: 'No tienes una fotografía personalizada para eliminar'
+      });
+    }
+
+    const publicId = usuario.fotoPerfilPersonalizadaPublicId;
+
+    if (!publicId) {
+      return res.status(409).json({
+        mensaje:
+          'No se pudo identificar la fotografía en Cloudinary. ' +
+          'Vuelve a subir tu fotografía para habilitar su eliminación.'
+      });
+    }
+
+    const resultado = await cloudinary.uploader.destroy(publicId, {
+      resource_type: 'image'
+    });
+
+    if (!resultado || !['ok', 'not found'].includes(resultado.result)) {
+      return res.status(500).json({
+        mensaje:
+          'No se pudo confirmar la eliminación de la fotografía en Cloudinary'
+      });
+    }
+
+    usuario.fotoPerfilPersonalizada = '';
+    usuario.fotoPerfilPersonalizadaPublicId = '';
+
+    await usuario.save();
+
+    return res.status(200).json({
+      mensaje: 'Fotografía de perfil eliminada correctamente',
+      usuario: usuarioPublico(usuario)
+    });
+  } catch (error) {
+    console.error('Error al eliminar fotografía de perfil:', error);
+
+    return res.status(500).json({
+      mensaje: 'No se pudo eliminar la fotografía de perfil'
     });
   }
 };
@@ -859,7 +951,6 @@ const eliminarDatosYAnonimizar = async (
     opciones
   );
 
-  // Conservar el historial antes de anonimizar la cuenta.
   usuario.eliminacion = datosEliminacion;
 
   const passwordInutilizable = await bcrypt.hash(
@@ -875,6 +966,7 @@ const eliminarDatosYAnonimizar = async (
   usuario.ciudad = '';
   usuario.fotoPerfil = '';
   usuario.fotoPerfilPersonalizada = '';
+  usuario.fotoPerfilPersonalizadaPublicId = '';
   usuario.avatar = { usar: false };
   usuario.correoVerificado = false;
   usuario.codigoVerificacion = null;
@@ -939,7 +1031,6 @@ const eliminarUsuario = async (req, res) => {
       return respuestaReservasActivas(res, reservasActivas);
     }
 
-    // Guardar el nombre original, responsable, fecha y motivo.
     const fechaEliminacion = new Date();
 
     const datosEliminacion = {
@@ -1018,6 +1109,7 @@ module.exports = {
   obtenerMiPerfil,
   actualizarUsuario,
   subirFotoPerfilUsuario,
+  eliminarFotoPerfilUsuario,
   eliminarUsuario,
   usuarioPublico
 };
