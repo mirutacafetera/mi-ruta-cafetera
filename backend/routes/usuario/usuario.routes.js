@@ -1,4 +1,3 @@
-
 const express = require('express');
 
 const router = express.Router();
@@ -111,7 +110,8 @@ const {
   obtenerMiPerfil,
   actualizarUsuario,
   eliminarUsuario,
-  subirFotoPerfilUsuario
+  subirFotoPerfilUsuario,
+  eliminarFotoPerfilUsuario
 } = require(
   '../../controllers/usuario/usuario.controller'
 );
@@ -200,6 +200,13 @@ router.post(
   verificarToken,
   uploadFotoUsuario.single('foto'),
   subirFotoPerfilUsuario
+);
+
+// Eliminar fotografía personalizada de Cloudinary y MongoDB.
+router.delete(
+  '/foto-perfil',
+  verificarToken,
+  eliminarFotoPerfilUsuario
 );
 
 // ======================================================

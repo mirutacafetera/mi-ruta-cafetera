@@ -122,11 +122,9 @@ class PerfilUsuarioService {
         ),
       );
 
-      // Autenticación del usuario.
       request.headers['Authorization'] =
           'Bearer ${sesion.token}';
 
-      // Archivo esperado por Multer: foto.
       request.files.add(
         await http.MultipartFile.fromPath(
           'foto',
@@ -167,6 +165,66 @@ class PerfilUsuarioService {
       );
     } catch (e) {
       debugPrint('Error subiendo fotografía de perfil: $e');
+      return _errorConexion(e);
+    }
+  }
+
+  // ============================================================
+  // ELIMINAR FOTOGRAFÍA PERSONALIZADA
+  // ============================================================
+
+  static Future<Map<String, dynamic>> eliminarFotoPerfil() async {
+    final sesion =
+        UsuarioSesionService.instance.sesionActual.value;
+
+    if (sesion == null) {
+      return _sinSesion();
+    }
+
+    try {
+      final request = http.Request(
+        'DELETE',
+        Uri.parse(
+          '${ApiConfig.baseUrl}/usuarios/foto-perfil',
+        ),
+      );
+
+      request.headers.addAll(
+        _cabeceras(sesion.token),
+      );
+
+      final streamed = await request
+          .send()
+          .timeout(const Duration(seconds: 20));
+
+      final response =
+          await http.Response.fromStream(streamed);
+
+      final data = _decodificar(response.body);
+
+      if (response.statusCode == 200 &&
+          data['usuario'] is Map) {
+        await _guardarUsuario(sesion, data['usuario']);
+
+        return {
+          'exito': true,
+          'mensaje': data['mensaje'] ??
+              'Fotografía eliminada correctamente',
+          'codigo': response.statusCode,
+          'fotoPerfilPersonalizada':
+              (data['usuario'] as Map)
+                  ['fotoPerfilPersonalizada'] ??
+              '',
+        };
+      }
+
+      return _fallo(
+        response.statusCode,
+        data,
+        'No fue posible eliminar la fotografía',
+      );
+    } catch (e) {
+      debugPrint('Error eliminando fotografía de perfil: $e');
       return _errorConexion(e);
     }
   }
