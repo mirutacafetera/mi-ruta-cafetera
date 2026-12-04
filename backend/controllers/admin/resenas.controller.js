@@ -15,6 +15,7 @@ const obtenerResenas = async (req, res) => {
       .lean();
 
     return res.status(200).json(resenas);
+
   } catch (error) {
     console.error('Error al obtener reseñas:', error);
 
@@ -51,6 +52,7 @@ const obtenerResena = async (req, res) => {
     }
 
     return res.status(200).json(resena);
+
   } catch (error) {
     console.error('Error al obtener reseña:', error);
 
@@ -91,6 +93,7 @@ const desactivarResena = async (req, res) => {
       mensaje: 'Reseña desactivada correctamente',
       resena
     });
+
   } catch (error) {
     console.error('Error al desactivar reseña:', error);
 
@@ -131,6 +134,7 @@ const activarResena = async (req, res) => {
       mensaje: 'Reseña activada correctamente',
       resena
     });
+
   } catch (error) {
     console.error('Error al activar reseña:', error);
 
@@ -142,7 +146,7 @@ const activarResena = async (req, res) => {
 };
 
 // ======================================================
-// ELIMINACIÓN LÓGICA ADMINISTRATIVA
+// ELIMINAR RESEÑA DEFINITIVAMENTE
 // ======================================================
 
 const eliminarResena = async (req, res) => {
@@ -155,11 +159,8 @@ const eliminarResena = async (req, res) => {
       });
     }
 
-    const resena = await Resena.findByIdAndUpdate(
-      id,
-      { $set: { activo: false } },
-      { new: true }
-    );
+    // Eliminar físicamente el documento de MongoDB
+    const resena = await Resena.findByIdAndDelete(id);
 
     if (!resena) {
       return res.status(404).json({
@@ -168,18 +169,23 @@ const eliminarResena = async (req, res) => {
     }
 
     return res.status(200).json({
-      mensaje: 'Reseña ocultada correctamente',
-      resena
+      mensaje: 'Reseña eliminada definitivamente',
+      id: resena._id
     });
+
   } catch (error) {
-    console.error('Error al ocultar reseña:', error);
+    console.error('Error al eliminar reseña:', error);
 
     return res.status(500).json({
-      mensaje: 'Error al ocultar reseña',
+      mensaje: 'Error al eliminar la reseña',
       error: error.message
     });
   }
 };
+
+// ======================================================
+// EXPORTAR FUNCIONES
+// ======================================================
 
 module.exports = {
   obtenerResenas,

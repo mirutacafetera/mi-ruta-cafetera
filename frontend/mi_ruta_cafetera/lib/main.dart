@@ -1,7 +1,9 @@
+
 import 'package:flutter/material.dart';
 
 import 'l10n/textos.dart';
 import 'screens/admin/pantalla_administrador.dart';
+import 'screens/legales/flujo_legal_screen.dart';
 import 'screens/mapa_screen_2.dart';
 import 'screens/publico/bienvenida_screen.dart';
 import 'screens/publico/public_shell_screen.dart';
@@ -22,8 +24,9 @@ Future<void> main() async {
   await UsuarioSesionService.instance.restaurar();
   await PreferenciasService.instance.restaurar();
 
-  // Al cambiar el idioma se repinta todo el árbol (ver Textos).
-  PreferenciasService.instance.idioma.addListener(Textos.reconstruirArbol);
+  PreferenciasService.instance.idioma.addListener(
+    Textos.reconstruirArbol,
+  );
 
   runApp(const MiRutaCafeteraApp());
 }
@@ -48,15 +51,14 @@ class MiRutaCafeteraApp extends StatelessWidget {
       theme: AppTheme.construir(fontFamily: fuente.familia),
 
       builder: (context, child) {
-        // Idioma elegido en Preferencias: lo publica IdiomaScope para
-        // que solo se reconstruyan los widgets que usan context.t.
         return ValueListenableBuilder<IdiomaApp>(
           valueListenable: PreferenciasService.instance.idioma,
           builder: (context, idioma, _) {
             return IdiomaScope(
               idioma: idioma,
               child: ValueListenableBuilder<TamanoTexto>(
-                valueListenable: PreferenciasService.instance.tamanoTexto,
+                valueListenable:
+                    PreferenciasService.instance.tamanoTexto,
                 builder: (context, tamano, _) {
                   final media = MediaQuery.of(context);
                   final escalaSistema = media.textScaler.scale(1.0);
@@ -81,18 +83,31 @@ class MiRutaCafeteraApp extends StatelessWidget {
       initialRoute: '/',
 
       routes: {
-        // PRIMERA PANTALLA DE LA APLICACIÓN
-        // Con sesión válida → Home privado (menú de usuario);
-        // sin sesión → pantalla de bienvenida / Home público.
+        // ENTRADA PRINCIPAL: primero verifica la aceptación legal.
         '/': (context) {
-          if (UsuarioSesionService.instance.sesionActual.value != null) {
-            return const PublicShellScreen();
+          if (!PreferenciasService
+              .instance.documentosLegalesAceptados) {
+            return FlujoLegalScreen(
+              onFinalizar: () async {
+                await PreferenciasService.instance
+                    .guardarAceptacionDocumentosLegales();
+
+                if (!context.mounted) return;
+
+                Navigator.pushReplacementNamed(context, '/bienvenida');
+              },
+            );
           }
 
-          return const BienvenidaScreen();
+          return _pantallaPrincipal();
         },
 
-        // ADMINISTRADOR
+        // BIENVENIDA Y ACCESO A LA APLICACIÓN.
+        '/bienvenida': (context) {
+          return _pantallaPrincipal();
+        },
+
+        // ADMINISTRADOR.
         '/admin': (context) {
           return const PantallaAdministrador(
             nombre: 'Administrador',
@@ -100,12 +115,12 @@ class MiRutaCafeteraApp extends StatelessWidget {
           );
         },
 
-        // INICIO DE SESIÓN DEL SITIO TURÍSTICO
+        // INICIO DE SESIÓN DEL SITIO TURÍSTICO.
         '/sitio-login': (context) {
           return const SitioLoginScreen();
         },
 
-        // MAPA GENERAL: exclusivo de usuarios con sesión
+        // MAPA GENERAL: exclusivo de usuarios con sesión.
         '/mapa': (context) {
           if (UsuarioSesionService.instance.sesionActual.value == null) {
             return const LoginUsuarioScreen();
@@ -114,16 +129,24 @@ class MiRutaCafeteraApp extends StatelessWidget {
           return const MapaScreen2();
         },
 
-        // INICIO DE SESIÓN DEL USUARIO
+        // INICIO DE SESIÓN DEL USUARIO.
         '/login-usuario': (context) {
           return const LoginUsuarioScreen();
         },
 
-        // REGISTRO DE USUARIO
+        // REGISTRO DE USUARIO.
         '/registro-usuario': (context) {
           return const RegistroUsuarioScreen();
         },
       },
     );
+  }
+
+  Widget _pantallaPrincipal() {
+    if (UsuarioSesionService.instance.sesionActual.value != null) {
+      return const PublicShellScreen();
+    }
+
+    return const BienvenidaScreen();
   }
 }
