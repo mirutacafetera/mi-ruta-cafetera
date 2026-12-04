@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿
+import 'package:flutter/material.dart';
 
 import '../../models/sitio_turistico_model.dart';
 import '../../services/favorito_service.dart';
@@ -84,11 +85,8 @@ class _FavoritosUsuarioScreenState
   // ELIMINAR FAVORITO
   // ============================================================
 
-  Future<void> _eliminarFavorito(
-    int index,
-  ) async {
-    if (index < 0 ||
-        index >= _favoritos.length) {
+  Future<void> _eliminarFavorito(int index) async {
+    if (index < 0 || index >= _favoritos.length) {
       return;
     }
 
@@ -110,9 +108,7 @@ class _FavoritosUsuarioScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Tr(
-            'Sitio eliminado de favoritos.',
-          ),
+          content: Tr('Sitio eliminado de favoritos.'),
         ),
       );
     } catch (e) {
@@ -143,17 +139,12 @@ class _FavoritosUsuarioScreenState
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            DetalleSitioUsuarioScreen(
+        builder: (_) => DetalleSitioUsuarioScreen(
           sitio: favorito.sitio,
-          imagen: _imagenSitio(
-            favorito.sitio,
-          ),
+          imagen: _imagenSitio(favorito.sitio),
           esFavorito: true,
           onFavorite: () async {
-            await _eliminarFavoritoPorId(
-              favorito.id,
-            );
+            await _eliminarFavoritoPorId(favorito.id);
           },
         ),
       ),
@@ -184,16 +175,13 @@ class _FavoritosUsuarioScreenState
 
     setState(() {
       _favoritos.removeWhere(
-        (favorito) =>
-            favorito.id == favoritoId,
+        (favorito) => favorito.id == favoritoId,
       );
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Tr(
-          'Sitio eliminado de favoritos.',
-        ),
+        content: Tr('Sitio eliminado de favoritos.'),
       ),
     );
   }
@@ -207,9 +195,7 @@ class _FavoritosUsuarioScreenState
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Tr(
-          'Mis favoritos',
-        ),
+        title: const Tr('Mis favoritos'),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -232,35 +218,37 @@ class _FavoritosUsuarioScreenState
       return _estadoVacio();
     }
 
+    // Espacio para que la navegación inferior no tape
+    // la última tarjeta de favoritos.
+    final espacioInferior =
+        MediaQuery.viewPaddingOf(context).bottom +
+        AppDimensions.navigationBarHeight +
+        AppDimensions.navigationBarBottomMargin +
+        32;
+
     return RefreshIndicator(
       onRefresh: _cargarFavoritos,
       child: ListView.separated(
-        padding: const EdgeInsets.all(
+        padding: EdgeInsets.fromLTRB(
           AppDimensions.spacingMd,
+          AppDimensions.spacingMd,
+          AppDimensions.spacingMd,
+          espacioInferior,
         ),
         itemCount: _favoritos.length,
-        separatorBuilder: (_, _) =>
-            const SizedBox(
+        separatorBuilder: (_, _) => const SizedBox(
           height: AppDimensions.spacingMd,
         ),
-        itemBuilder: (
-          context,
-          index,
-        ) {
-          final favorito =
-              _favoritos[index];
-
-          final sitio =
-              favorito.sitio;
+        itemBuilder: (context, index) {
+          final favorito = _favoritos[index];
+          final sitio = favorito.sitio;
 
           return SitioCard(
             sitio: sitio,
             imagen: _imagenSitio(sitio),
             esFavorito: true,
-            onFavorite: () =>
-                _eliminarFavorito(index),
-            onTap: () =>
-                _abrirDetalle(favorito),
+            onFavorite: () => _eliminarFavorito(index),
+            onTap: () => _abrirDetalle(favorito),
           );
         },
       ),
@@ -278,8 +266,7 @@ class _FavoritosUsuarioScreenState
           AppDimensions.spacingLg,
         ),
         child: Column(
-          mainAxisAlignment:
-              MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               Icons.favorite_border,
@@ -291,9 +278,7 @@ class _FavoritosUsuarioScreenState
             ),
             Tr(
               'Aún no tienes favoritos',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge,
+              style: Theme.of(context).textTheme.titleLarge,
               textAlign: TextAlign.center,
             ),
             const SizedBox(
@@ -302,9 +287,7 @@ class _FavoritosUsuarioScreenState
             Tr(
               'Guarda los sitios que quieras visitar para encontrarlos fácilmente.',
               textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium,
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
           ],
         ),
@@ -323,8 +306,7 @@ class _FavoritosUsuarioScreenState
           AppDimensions.spacingLg,
         ),
         child: Column(
-          mainAxisAlignment:
-              MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(
               Icons.error_outline,
@@ -342,9 +324,7 @@ class _FavoritosUsuarioScreenState
             ),
             ElevatedButton(
               onPressed: _cargarFavoritos,
-              child: const Tr(
-                'Intentar nuevamente',
-              ),
+              child: const Tr('Intentar nuevamente'),
             ),
           ],
         ),
@@ -356,11 +336,8 @@ class _FavoritosUsuarioScreenState
   // IMAGEN DEL SITIO
   // ============================================================
 
-  String _imagenSitio(
-    SitioTuristicoModel sitio,
-  ) {
-    final categoria =
-        _normalizarTexto(
+  String _imagenSitio(SitioTuristicoModel sitio) {
+    final categoria = _normalizarTexto(
       sitio.categoriaNombre,
     );
 
@@ -410,9 +387,7 @@ class _FavoritosUsuarioScreenState
     return 'assets/images/bienvenida/paisaje.jpg';
   }
 
-  String _normalizarTexto(
-    String texto,
-  ) {
+  String _normalizarTexto(String texto) {
     return texto
         .replaceAll('á', 'a')
         .replaceAll('é', 'e')
