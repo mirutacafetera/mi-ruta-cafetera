@@ -1,14 +1,13 @@
-
 const mongoose = require('mongoose');
 
 const SitioTuristico = require('../../models/admin/sitio');
 const Actividad = require('../../models/sitio/actividad');
 const Contenido = require('../../models/sitio/contenido');
 const Producto = require('../../models/sitio/producto');
+const Multimedia = require('../../models/sitio/multimedia');
 
 // ======================================================
 // OBTENER TODAS LAS IMÁGENES DEL SITIO
-// Incluye sitio, actividades, historias y productos.
 // ======================================================
 
 const obtenerMultimedia = async (req, res) => {
@@ -22,7 +21,6 @@ const obtenerMultimedia = async (req, res) => {
       });
     }
 
-    // La galería es privada para la cuenta propietaria.
     if (!sitioSesion || sitioSesion !== sitioId) {
       return res.status(403).json({
         mensaje: 'No tienes permiso para consultar esta galería.',
@@ -39,22 +37,20 @@ const obtenerMultimedia = async (req, res) => {
       });
     }
 
-    // Consultamos todos los registros del propietario,
-    // independientemente de su estado de publicación.
-    const [actividades, contenidos, productos] =
+    const [actividades, contenidos, productos, multimedia] =
       await Promise.all([
         Actividad.find({ sitio: sitioId })
           .select('_id nombre imagenPrincipal imagenes')
           .lean(),
 
-        // lean() permite recuperar también campos antiguos,
-        // como tipo y url, si existen en documentos previos.
-        Contenido.find({ sitio: sitioId }).lean(),
+        Contenido.find({ sitio: sitioId })
+          .lean(),
 
         Producto.find({ sitio: sitioId })
-          .select(
-            '_id nombre imagenPrincipal imagenes'
-          )
+          .select('_id nombre imagenPrincipal imagenes')
+          .lean(),
+
+        Multimedia.find({ sitio: sitioId, activo: true })
           .lean(),
       ]);
 
@@ -72,12 +68,11 @@ const obtenerMultimedia = async (req, res) => {
 
       const urlLimpia = url.trim();
 
-      if (!urlLimpia || urlsRegistradas.has(urlLimpia)) {
-        return;
-      }
-
-      // Solo fotografías accesibles por URL.
-      if (!/^https?:\/\//i.test(urlLimpia)) {
+      if (
+        !urlLimpia ||
+        urlsRegistradas.has(urlLimpia) ||
+        !/^https?:\/\//i.test(urlLimpia)
+      ) {
         return;
       }
 
@@ -96,10 +91,7 @@ const obtenerMultimedia = async (req, res) => {
       });
     };
 
-    // --------------------------------------------------
-    // 1. FOTOGRAFÍAS GENERALES DEL SITIO
-    // --------------------------------------------------
-
+    // SITIO
     agregarImagen({
       url: sitio.imagen,
       titulo: `${sitio.nombre} · Imagen principal`,
@@ -116,10 +108,7 @@ const obtenerMultimedia = async (req, res) => {
       });
     }
 
-    // --------------------------------------------------
-    // 2. ACTIVIDADES
-    // --------------------------------------------------
-
+    // ACTIVIDADES
     for (const actividad of actividades) {
       agregarImagen({
         url: actividad.imagenPrincipal,
@@ -138,10 +127,7 @@ const obtenerMultimedia = async (req, res) => {
       }
     }
 
-    // --------------------------------------------------
-    // 3. HISTORIAS Y CONTENIDO
-    // --------------------------------------------------
-
+    // CONTENIDOS
     for (const contenido of contenidos) {
       agregarImagen({
         url: contenido.imagenPrincipal,
@@ -160,27 +146,9 @@ const obtenerMultimedia = async (req, res) => {
           origenId: contenido._id,
         });
       }
-
-      // Compatibilidad con documentos multimedia antiguos
-      // que guardaban una imagen mediante tipo y url.
-      if (
-        contenido.tipo === 'imagen' &&
-        contenido.url
-      ) {
-        agregarImagen({
-          url: contenido.url,
-          titulo: contenido.titulo,
-          descripcion: contenido.descripcion,
-          origen: 'Multimedia',
-          origenId: contenido._id,
-        });
-      }
     }
 
-    // --------------------------------------------------
-    // 4. PRODUCTOS TURÍSTICOS
-    // --------------------------------------------------
-
+    // PRODUCTOS
     for (const producto of productos) {
       agregarImagen({
         url: producto.imagenPrincipal,
@@ -199,22 +167,29 @@ const obtenerMultimedia = async (req, res) => {
       }
     }
 
+    // MULTIMEDIA INDEPENDIENTE
+    for (const item of multimedia) {
+      agregarImagen({
+        url: item.url,
+        titulo: item.titulo,
+        descripcion: item.descripcion,
+        origen: 'Multimedia',
+        origenId: item._id,
+      });
+    }
+
     return res.status(200).json(imagenes);
   } catch (error) {
-    console.error(
-      'Error al obtener la galería completa:',
-      error
-    );
+    console.error('Error al obtener la galería:', error);
 
     return res.status(500).json({
-      mensaje: 'No fue posible obtener la galería completa.',
+      mensaje: 'No fue posible obtener la galería.',
     });
   }
 };
 
 // ======================================================
-// SUBIR IMAGEN A LA GALERÍA GENERAL
-// Se conserva el flujo actual.
+// SUBIR IMAGEN A CLOUDINARY Y GUARDAR EN MONGODB
 // ======================================================
 
 const subirImagen = async (req, res) => {
@@ -225,18 +200,37 @@ const subirImagen = async (req, res) => {
       });
     }
 
-    if (!req.usuario?.sitioId) {
+    const sitioId = req.usuario?.sitioId;
+
+    if (!sitioId) {
       return res.status(403).json({
         mensaje: 'La cuenta no tiene un sitio turístico asociado.',
       });
     }
 
-    const contenido = await Contenido.create({
-      sitio: req.usuario.sitioId,
+    if (!req.file.path) {
+      return res.status(500).json({
+        mensaje: 'Cloudinary no devolvió la URL de la imagen.',
+      });
+    }
+
+    const sitioExiste = await SitioTuristico.exists({
+      _id: sitioId,
+    });
+
+    if (!sitioExiste) {
+      return res.status(404).json({
+        mensaje: 'El sitio turístico no existe.',
+      });
+    }
+
+    const multimedia = await Multimedia.create({
+      sitio: sitioId,
       tipo: 'imagen',
       titulo:
-        req.body.titulo?.trim() ||
-        req.file.originalname,
+      req.body.titulo?.trim() ||
+      req.file.originalname ||
+      'Fotografía',
       descripcion: req.body.descripcion?.trim() || '',
       url: req.file.path,
       idioma: req.body.idioma?.trim() || 'es',
@@ -245,7 +239,7 @@ const subirImagen = async (req, res) => {
 
     return res.status(201).json({
       mensaje: 'Imagen subida correctamente.',
-      multimedia: contenido,
+      multimedia,
     });
   } catch (error) {
     console.error('Error al subir imagen:', error);
@@ -263,38 +257,38 @@ const subirImagen = async (req, res) => {
 
 const actualizarMultimedia = async (req, res) => {
   try {
-    const contenido = await Contenido.findOne({
+    const multimedia = await Multimedia.findOne({
       _id: req.params.id,
       sitio: req.usuario.sitioId,
     });
 
-    if (!contenido) {
+    if (!multimedia) {
       return res.status(404).json({
-        mensaje:
-          'Contenido multimedia no encontrado o no pertenece a este sitio',
+        mensaje: 'Multimedia no encontrada o no pertenece a este sitio.',
       });
     }
 
-    contenido.titulo =
-      req.body.titulo ?? contenido.titulo;
+    if (req.body.titulo !== undefined) {
+      multimedia.titulo = req.body.titulo;
+    }
 
-    contenido.descripcion =
-      req.body.descripcion ?? contenido.descripcion;
+    if (req.body.descripcion !== undefined) {
+      multimedia.descripcion = req.body.descripcion;
+    }
 
-    contenido.url =
-      req.body.url ?? contenido.url;
+    if (req.body.idioma !== undefined) {
+      multimedia.idioma = req.body.idioma;
+    }
 
-    contenido.idioma =
-      req.body.idioma ?? contenido.idioma;
+    if (req.body.activo !== undefined) {
+      multimedia.activo = req.body.activo;
+    }
 
-    contenido.activo =
-      req.body.activo ?? contenido.activo;
-
-    await contenido.save();
+    await multimedia.save();
 
     return res.status(200).json({
       mensaje: 'Multimedia actualizada correctamente.',
-      multimedia: contenido,
+      multimedia,
     });
   } catch (error) {
     console.error('Error al actualizar multimedia:', error);

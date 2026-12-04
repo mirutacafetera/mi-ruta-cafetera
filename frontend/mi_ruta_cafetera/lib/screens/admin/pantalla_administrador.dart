@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../controllers/admin/controlador_pantalla_administrador.dart';
 import '../../controllers/admin/cuenta/cuenta_admin_controlador.dart';
@@ -160,16 +161,17 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
     }
   }
 
-  // Salir del panel sin eliminar la sesión.
+  // Salir de la aplicación sin eliminar la sesión.
   Future<void> _confirmarSalir() async {
     final salir = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Salir del panel'),
+          title: const Text('Salir de la aplicación'),
           content: const Text(
-            '¿Deseas salir del panel de administrador y volver '
-            'a la pantalla de bienvenida?',
+            '¿Deseas salir de la aplicación? Tu sesión permanecerá '
+            'guardada para que puedas volver a ingresar sin iniciar '
+            'sesión nuevamente.',
           ),
           actions: [
             TextButton(
@@ -190,11 +192,8 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
     );
 
     if (salir == true && mounted) {
-      // No se elimina la sesión del administrador.
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        '/bienvenida',
-        (route) => false,
-      );
+      // Salir sin eliminar el token ni las credenciales.
+      await SystemNavigator.pop();
     }
   }
 

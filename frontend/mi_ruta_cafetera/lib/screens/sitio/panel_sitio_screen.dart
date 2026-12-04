@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/sitio/sitio_auth_service.dart';
 import '../../theme/app_colors.dart';
@@ -28,6 +29,9 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
   int _indiceActual = 0;
 
   final List<int> _historialModulos = [0];
+
+  final GlobalKey<ScaffoldState> _claveScaffold =
+      GlobalKey<ScaffoldState>();
 
   static const List<String> _titulos = [
     'Inicio',
@@ -65,6 +69,7 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
         SitioResenasScreen(),
       ];
 
+  // Cambiar de módulo y guardar el historial.
   void _cambiarModulo(int indice) {
     if (indice < 0 || indice >= _titulos.length) {
       return;
@@ -80,6 +85,7 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
     });
   }
 
+  // Regresar al módulo anterior.
   void _volverModuloAnterior() {
     if (_historialModulos.length <= 1) {
       return;
@@ -91,11 +97,7 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
     });
   }
 
-  void _seleccionarModuloMovil(int indice) {
-    _cambiarModulo(indice);
-    Navigator.of(context).pop();
-  }
-
+  // Abrir el menú de navegación móvil.
   void _abrirMenuMovil() {
     showModalBottomSheet<void>(
       context: context,
@@ -117,13 +119,26 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
             _cambiarModulo(indice);
             Navigator.of(menuContext).pop();
           },
-          onCerrarSesion: _cerrarSesion,
+          onCerrarSesion: _confirmarCerrarSesion,
         );
       },
     );
   }
 
+  // Cerrar sesión: eliminar las credenciales y volver a bienvenida.
   Future<void> _cerrarSesion() async {
+    await SitioAuthService().cerrarSesion();
+
+    if (!mounted) return;
+
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      '/bienvenida',
+      (route) => false,
+    );
+  }
+
+  // Confirmar cierre de sesión.
+  Future<void> _confirmarCerrarSesion() async {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -184,21 +199,12 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
       },
     );
 
-    if (confirmar != true || !mounted) {
-      return;
+    if (confirmar == true && mounted) {
+      await _cerrarSesion();
     }
-
-    // Eliminar la sesión del sitio.
-    await SitioAuthService().cerrarSesion();
-
-    if (!mounted) return;
-
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      '/bienvenida',
-      (route) => false,
-    );
   }
 
+  // Salir de la aplicación sin eliminar la sesión.
   Future<void> _confirmarSalir() async {
     final salir = await showDialog<bool>(
       context: context,
@@ -211,14 +217,15 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
             ),
           ),
           title: const Text(
-            'Salir del panel',
+            'Salir de la aplicación',
             style: TextStyle(
               color: AppColors.sitioTextPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),
           content: const Text(
-            '¿Deseas salir del panel y volver a la pantalla de bienvenida?',
+            '¿Deseas salir de la aplicación? Tu sesión permanecerá guardada '
+            'para que puedas volver a ingresar sin iniciar sesión nuevamente.',
             style: TextStyle(
               color: AppColors.sitioTextSecondary,
               height: 1.5,
@@ -261,22 +268,20 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
     );
 
     if (salir == true && mounted) {
-      // No borrar la sesión: solo regresar a bienvenida.
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        '/bienvenida',
-        (route) => false,
-      );
+      // Salir sin borrar el token ni cerrar la sesión.
+      await SystemNavigator.pop();
     }
   }
 
+  // Controlar el botón físico o gesto de atrás.
   Future<void> _manejarAtras() async {
-    // Si hay un menú lateral abierto, cerrarlo primero.
-    if (Scaffold.of(context).isDrawerOpen) {
+    // Si el menú lateral está abierto, cerrarlo primero.
+    if (_claveScaffold.currentState?.isDrawerOpen ?? false) {
       Navigator.of(context).pop();
       return;
     }
 
-    // Si hay un módulo anterior, regresar a él.
+    // Si hay módulos anteriores, regresar al anterior.
     if (_historialModulos.length > 1) {
       _volverModuloAnterior();
       return;
@@ -300,6 +305,7 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
           final esEscritorio = ancho >= 900;
 
           return Scaffold(
+            key: _claveScaffold,
             backgroundColor: AppColors.sitioBackground,
             drawer: esEscritorio
                 ? null
@@ -312,8 +318,11 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
                       iconos: _iconos,
                       modoEscritorio: false,
                       menuMovil: true,
-                      onSeleccionar: _seleccionarModuloMovil,
-                      onCerrarSesion: _cerrarSesion,
+                      onSeleccionar: (indice) {
+                        _cambiarModulo(indice);
+                        Navigator.of(context).pop();
+                      },
+                      onCerrarSesion: _confirmarCerrarSesion,
                     ),
                   ),
             body: SafeArea(
@@ -328,7 +337,7 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
                       modoEscritorio: true,
                       menuMovil: false,
                       onSeleccionar: _cambiarModulo,
-                      onCerrarSesion: _cerrarSesion,
+                      onCerrarSesion: _confirmarCerrarSesion,
                     ),
                   Expanded(
                     child: Column(
@@ -338,7 +347,7 @@ class _PanelSitioScreenState extends State<PanelSitioScreen> {
                           icono: _iconos[_indiceActual],
                           mostrarMenu: !esEscritorio,
                           onMenu: _abrirMenuMovil,
-                          onCerrarSesion: _cerrarSesion,
+                          onCerrarSesion: _confirmarCerrarSesion,
                         ),
                         Expanded(
                           child: ColoredBox(

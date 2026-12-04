@@ -50,7 +50,6 @@ class InformacionDocumentosScreen extends StatelessWidget {
                         children: [
                           _presentacion(),
                           const SizedBox(height: 25),
-
                           const Text(
                             'DOCUMENTOS DISPONIBLES',
                             style: TextStyle(
@@ -60,9 +59,7 @@ class InformacionDocumentosScreen extends StatelessWidget {
                               letterSpacing: 1.1,
                             ),
                           ),
-
                           const SizedBox(height: 14),
-
                           _tarjetaDocumento(
                             icono: Icons.privacy_tip_outlined,
                             titulo:
@@ -81,9 +78,7 @@ class InformacionDocumentosScreen extends StatelessWidget {
                               );
                             },
                           ),
-
                           const SizedBox(height: 14),
-
                           _tarjetaDocumento(
                             icono: Icons.gavel_outlined,
                             titulo: 'Términos y condiciones de uso',
@@ -102,9 +97,7 @@ class InformacionDocumentosScreen extends StatelessWidget {
                               );
                             },
                           ),
-
                           const SizedBox(height: 14),
-
                           _tarjetaDocumento(
                             icono: Icons.menu_book_rounded,
                             titulo: 'Manual de usuario',
@@ -119,9 +112,7 @@ class InformacionDocumentosScreen extends StatelessWidget {
                               );
                             },
                           ),
-
                           const SizedBox(height: 24),
-
                           _notaInformativa(),
                         ],
                       ),
