@@ -15,6 +15,7 @@ const {
   obtenerMultimedia,
   subirImagen,
   actualizarMultimedia,
+  eliminarMultimedia,
 } = require('../../controllers/sitio/multimedia.controller');
 
 // ======================================================
@@ -50,5 +51,7 @@ router.put(
   verificarSitio,
   actualizarMultimedia
 );
+
+router.delete('/:id', verificarToken, verificarSitio, eliminarMultimedia);
 
 module.exports = router;

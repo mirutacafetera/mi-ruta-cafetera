@@ -1,3 +1,4 @@
+
 const mongoose = require('mongoose');
 
 const SitioTuristico = require('../../models/admin/sitio');
@@ -5,9 +6,93 @@ const Actividad = require('../../models/sitio/actividad');
 const Contenido = require('../../models/sitio/contenido');
 const Producto = require('../../models/sitio/producto');
 const Multimedia = require('../../models/sitio/multimedia');
+const cloudinary = require('../../config/cloudinary');
+
+// ======================================================
+// OBTENER PUBLIC ID DE UNA URL DE CLOUDINARY
+// ======================================================
+
+const obtenerPublicIdCloudinary = (url) => {
+  try {
+    const urlLimpia = new URL(url);
+    const partes = urlLimpia.pathname.split('/');
+
+    const indiceUpload = partes.indexOf('upload');
+
+    if (indiceUpload === -1) {
+      return null;
+    }
+
+    const partesArchivo = partes.slice(indiceUpload + 1);
+
+    // Eliminar versión de Cloudinary, por ejemplo v123456789.
+    if (/^v\d+$/.test(partesArchivo[0] || '')) {
+      partesArchivo.shift();
+    }
+
+    const archivo = partesArchivo.join('/');
+    const publicId = archivo.replace(/\.[^/.]+$/, '');
+
+    // Solo permitir archivos de la carpeta de sitios.
+    if (!publicId.startsWith('mi-ruta-cafetera/sitios/')) {
+      return null;
+    }
+
+    return publicId;
+  } catch (error) {
+    console.error('Error al obtener Public ID:', error);
+    return null;
+  }
+};
+
+// ======================================================
+// AGREGAR IMAGEN SIN DUPLICAR URL
+// ======================================================
+
+const agregarImagenAGaleria = (
+  imagenes,
+  urlsRegistradas,
+  {
+    url,
+    titulo,
+    descripcion = '',
+    origen,
+    origenId,
+  },
+  sitioId,
+) => {
+  if (typeof url !== 'string') {
+    return;
+  }
+
+  const urlLimpia = url.trim();
+
+  if (
+    !urlLimpia ||
+    urlsRegistradas.has(urlLimpia) ||
+    !/^https?:\/\//i.test(urlLimpia)
+  ) {
+    return;
+  }
+
+  urlsRegistradas.add(urlLimpia);
+
+  imagenes.push({
+    id: `${origenId || sitioId}_${imagenes.length}`,
+    tipo: 'imagen',
+    titulo: titulo || 'Fotografía',
+    descripcion: descripcion || '',
+    url: urlLimpia,
+    idioma: 'es',
+    activo: true,
+    origen,
+    origenId: String(origenId || sitioId),
+  });
+};
 
 // ======================================================
 // OBTENER TODAS LAS IMÁGENES DEL SITIO
+// GALERÍA PRIVADA DEL PANEL
 // ======================================================
 
 const obtenerMultimedia = async (req, res) => {
@@ -50,132 +135,150 @@ const obtenerMultimedia = async (req, res) => {
           .select('_id nombre imagenPrincipal imagenes')
           .lean(),
 
-        Multimedia.find({ sitio: sitioId, activo: true })
-          .lean(),
+        Multimedia.find({
+          sitio: sitioId,
+          activo: true,
+          tipo: 'imagen',
+        }).lean(),
       ]);
 
     const imagenes = [];
     const urlsRegistradas = new Set();
 
-    const agregarImagen = ({
-      url,
-      titulo,
-      descripcion = '',
-      origen,
-      origenId,
-    }) => {
-      if (typeof url !== 'string') return;
-
-      const urlLimpia = url.trim();
-
-      if (
-        !urlLimpia ||
-        urlsRegistradas.has(urlLimpia) ||
-        !/^https?:\/\//i.test(urlLimpia)
-      ) {
-        return;
-      }
-
-      urlsRegistradas.add(urlLimpia);
-
-      imagenes.push({
-        id: `${origenId || sitioId}_${imagenes.length}`,
-        tipo: 'imagen',
-        titulo: titulo || 'Fotografía',
-        descripcion: descripcion || '',
-        url: urlLimpia,
-        idioma: 'es',
-        activo: true,
-        origen,
-        origenId: String(origenId || sitioId),
-      });
-    };
-
-    // SITIO
-    agregarImagen({
-      url: sitio.imagen,
-      titulo: `${sitio.nombre} · Imagen principal`,
-      origen: 'Sitio turístico',
-      origenId: sitio._id,
-    });
+    // --------------------------------------------------
+    // GALERÍA DEL SITIO
+    // No se agrega sitio.imagen porque es la portada.
+    // --------------------------------------------------
 
     for (const url of sitio.imagenes || []) {
-      agregarImagen({
-        url,
-        titulo: `${sitio.nombre} · Galería del sitio`,
-        origen: 'Sitio turístico',
-        origenId: sitio._id,
-      });
+      agregarImagenAGaleria(
+        imagenes,
+        urlsRegistradas,
+        {
+          url,
+          titulo: `${sitio.nombre} · Galería del sitio`,
+          origen: 'Sitio turístico',
+          origenId: sitio._id,
+        },
+        sitioId,
+      );
     }
 
+    // --------------------------------------------------
     // ACTIVIDADES
-    for (const actividad of actividades) {
-      agregarImagen({
-        url: actividad.imagenPrincipal,
-        titulo: `${actividad.nombre} · Imagen principal`,
-        origen: 'Actividad',
-        origenId: actividad._id,
-      });
+    // --------------------------------------------------
 
-      for (const url of actividad.imagenes || []) {
-        agregarImagen({
-          url,
-          titulo: actividad.nombre,
+    for (const actividad of actividades) {
+      agregarImagenAGaleria(
+        imagenes,
+        urlsRegistradas,
+        {
+          url: actividad.imagenPrincipal,
+          titulo: `${actividad.nombre} · Imagen principal`,
           origen: 'Actividad',
           origenId: actividad._id,
-        });
+        },
+        sitioId,
+      );
+
+      for (const url of actividad.imagenes || []) {
+        agregarImagenAGaleria(
+          imagenes,
+          urlsRegistradas,
+          {
+            url,
+            titulo: actividad.nombre,
+            origen: 'Actividad',
+            origenId: actividad._id,
+          },
+          sitioId,
+        );
       }
     }
 
+    // --------------------------------------------------
     // CONTENIDOS
-    for (const contenido of contenidos) {
-      agregarImagen({
-        url: contenido.imagenPrincipal,
-        titulo: contenido.titulo,
-        descripcion: contenido.descripcion,
-        origen: 'Historia y contenido',
-        origenId: contenido._id,
-      });
+    // --------------------------------------------------
 
-      for (const url of contenido.imagenes || []) {
-        agregarImagen({
-          url,
+    for (const contenido of contenidos) {
+      agregarImagenAGaleria(
+        imagenes,
+        urlsRegistradas,
+        {
+          url: contenido.imagenPrincipal,
           titulo: contenido.titulo,
           descripcion: contenido.descripcion,
           origen: 'Historia y contenido',
           origenId: contenido._id,
-        });
+        },
+        sitioId,
+      );
+
+      for (const url of contenido.imagenes || []) {
+        agregarImagenAGaleria(
+          imagenes,
+          urlsRegistradas,
+          {
+            url,
+            titulo: contenido.titulo,
+            descripcion: contenido.descripcion,
+            origen: 'Historia y contenido',
+            origenId: contenido._id,
+          },
+          sitioId,
+        );
       }
     }
 
+    // --------------------------------------------------
     // PRODUCTOS
-    for (const producto of productos) {
-      agregarImagen({
-        url: producto.imagenPrincipal,
-        titulo: `${producto.nombre} · Imagen principal`,
-        origen: 'Producto',
-        origenId: producto._id,
-      });
+    // --------------------------------------------------
 
-      for (const url of producto.imagenes || []) {
-        agregarImagen({
-          url,
-          titulo: producto.nombre,
+    for (const producto of productos) {
+      agregarImagenAGaleria(
+        imagenes,
+        urlsRegistradas,
+        {
+          url: producto.imagenPrincipal,
+          titulo: `${producto.nombre} · Imagen principal`,
           origen: 'Producto',
           origenId: producto._id,
-        });
+        },
+        sitioId,
+      );
+
+      for (const url of producto.imagenes || []) {
+        agregarImagenAGaleria(
+          imagenes,
+          urlsRegistradas,
+          {
+            url,
+            titulo: producto.nombre,
+            origen: 'Producto',
+            origenId: producto._id,
+          },
+          sitioId,
+        );
       }
     }
 
+    // --------------------------------------------------
     // MULTIMEDIA INDEPENDIENTE
+    // --------------------------------------------------
+
     for (const item of multimedia) {
-      agregarImagen({
-        url: item.url,
-        titulo: item.titulo,
-        descripcion: item.descripcion,
-        origen: 'Multimedia',
-        origenId: item._id,
-      });
+      agregarImagenAGaleria(
+        imagenes,
+        urlsRegistradas,
+        {
+          url: item.url,
+          titulo: item.titulo,
+          descripcion: item.descripcion,
+          origen: 'Multimedia',
+          origenId: item._id,
+        },
+        sitioId,
+      );
     }
 
     return res.status(200).json(imagenes);
@@ -200,9 +303,9 @@ const subirImagen = async (req, res) => {
       });
     }
 
-    const sitioId = req.usuario?.sitioId;
+    const sitioId = String(req.usuario?.sitioId || '');
 
-    if (!sitioId) {
+    if (!mongoose.Types.ObjectId.isValid(sitioId)) {
       return res.status(403).json({
         mensaje: 'La cuenta no tiene un sitio turístico asociado.',
       });
@@ -228,9 +331,9 @@ const subirImagen = async (req, res) => {
       sitio: sitioId,
       tipo: 'imagen',
       titulo:
-      req.body.titulo?.trim() ||
-      req.file.originalname ||
-      'Fotografía',
+        req.body.titulo?.trim() ||
+        req.file.originalname ||
+        'Fotografía',
       descripcion: req.body.descripcion?.trim() || '',
       url: req.file.path,
       idioma: req.body.idioma?.trim() || 'es',
@@ -257,9 +360,23 @@ const subirImagen = async (req, res) => {
 
 const actualizarMultimedia = async (req, res) => {
   try {
+    const sitioId = String(req.usuario?.sitioId || '');
+
+    if (!mongoose.Types.ObjectId.isValid(sitioId)) {
+      return res.status(403).json({
+        mensaje: 'No tienes un sitio turístico asociado.',
+      });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        mensaje: 'El identificador de multimedia no es válido.',
+      });
+    }
+
     const multimedia = await Multimedia.findOne({
       _id: req.params.id,
-      sitio: req.usuario.sitioId,
+      sitio: sitioId,
     });
 
     if (!multimedia) {
@@ -300,6 +417,86 @@ const actualizarMultimedia = async (req, res) => {
   }
 };
 
+// ======================================================
+// ELIMINAR FOTOGRAFÍA DEL ESPACIO MULTIMEDIA
+// ======================================================
+
+const eliminarMultimedia = async (req, res) => {
+  try {
+    const sitioId = String(req.usuario?.sitioId || '');
+    const multimediaId = String(req.params.id || '');
+
+    if (!mongoose.Types.ObjectId.isValid(sitioId)) {
+      return res.status(403).json({
+        mensaje: 'No tienes un sitio turístico asociado.',
+      });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(multimediaId)) {
+      return res.status(400).json({
+        mensaje: 'El identificador de la fotografía no es válido.',
+      });
+    }
+
+    // Buscar únicamente una fotografía de este sitio.
+    const multimedia = await Multimedia.findOne({
+      _id: multimediaId,
+      sitio: sitioId,
+      tipo: 'imagen',
+    });
+
+    if (!multimedia) {
+      return res.status(404).json({
+        mensaje: 'La fotografía no existe o no pertenece a este sitio.',
+      });
+    }
+
+    const publicId = obtenerPublicIdCloudinary(multimedia.url);
+
+    if (!publicId) {
+      return res.status(400).json({
+        mensaje: 'No se pudo validar la ubicación de la imagen en Cloudinary.',
+      });
+    }
+
+    // Eliminar archivo de Cloudinary.
+    const resultado = await cloudinary.uploader.destroy(publicId, {
+      resource_type: 'image',
+      invalidate: true,
+    });
+
+    if (
+      resultado.result !== 'ok' &&
+      resultado.result !== 'not found'
+    ) {
+      return res.status(500).json({
+        mensaje: 'No fue posible eliminar la imagen de Cloudinary.',
+      });
+    }
+
+    // Eliminar registro de MongoDB después de Cloudinary.
+    await Multimedia.deleteOne({
+      _id: multimediaId,
+      sitio: sitioId,
+    });
+
+    return res.status(200).json({
+      mensaje: 'Fotografía eliminada correctamente.',
+      id: multimediaId,
+    });
+  } catch (error) {
+    console.error('Error al eliminar multimedia:', error);
+
+    return res.status(500).json({
+      mensaje: 'No fue posible eliminar la fotografía.',
+    });
+  }
+};
+
+// ======================================================
+// OBTENER MULTIMEDIA PÚBLICA PARA EL USUARIO
+// ======================================================
+
 const obtenerMultimediaPublica = async (req, res) => {
   try {
     const { id } = req.params;
@@ -310,7 +507,9 @@ const obtenerMultimediaPublica = async (req, res) => {
       });
     }
 
-    const sitioExiste = await SitioTuristico.exists({ _id: id });
+    const sitioExiste = await SitioTuristico.exists({
+      _id: id,
+    });
 
     if (!sitioExiste) {
       return res.status(404).json({
@@ -328,15 +527,20 @@ const obtenerMultimediaPublica = async (req, res) => {
       .lean();
 
     return res.status(200).json(
-      imagenes.map((imagen) => ({
-        id: imagen._id.toString(),
-        tipo: imagen.tipo,
-        titulo: imagen.titulo,
-        descripcion: imagen.descripcion,
-        url: imagen.url,
-        idioma: imagen.idioma,
-        activo: imagen.activo,
-      }))
+      imagenes
+        .filter((imagen) =>
+          typeof imagen.url === 'string' &&
+          imagen.url.trim().length > 0
+        )
+        .map((imagen) => ({
+          id: imagen._id.toString(),
+          tipo: imagen.tipo,
+          titulo: imagen.titulo,
+          descripcion: imagen.descripcion,
+          url: imagen.url,
+          idioma: imagen.idioma,
+          activo: imagen.activo,
+        }))
     );
   } catch (error) {
     console.error('Error al obtener multimedia pública:', error);
@@ -347,9 +551,14 @@ const obtenerMultimediaPublica = async (req, res) => {
   }
 };
 
+// ======================================================
+// EXPORTACIONES
+// ======================================================
+
 module.exports = {
   obtenerMultimedia,
   subirImagen,
   actualizarMultimedia,
+  eliminarMultimedia,
   obtenerMultimediaPublica,
 };
