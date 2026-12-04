@@ -7,10 +7,14 @@ import '../../theme/app_dimensions.dart';
 
 class TarjetaMultimediaSitio extends StatelessWidget {
   final SitioMultimediaModel imagen;
+  final VoidCallback? onEliminar;
+  final bool eliminando;
 
   const TarjetaMultimediaSitio({
     super.key,
     required this.imagen,
+    this.onEliminar,
+    this.eliminando = false,
   });
 
   String get _titulo {
@@ -86,24 +90,52 @@ class TarjetaMultimediaSitio extends StatelessWidget {
                         );
                       },
                     ),
+
+                    // Botón de eliminar o icono informativo.
                     Positioned(
                       top: 10,
                       right: 10,
-                      child: Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: AppColors.sitioPrimaryDark.withValues(
-                            alpha: 0.88,
-                          ),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.photo_outlined,
-                          color: AppColors.sitioTextOnPrimary,
-                          size: 17,
-                        ),
-                      ),
+                      child: onEliminar != null
+                          ? Material(
+                              color: AppColors.sitioError,
+                              borderRadius: BorderRadius.circular(10),
+                              elevation: 3,
+                              child: IconButton(
+                                tooltip: 'Eliminar fotografía',
+                                onPressed:
+                                    eliminando ? null : onEliminar,
+                                icon: eliminando
+                                    ? const SizedBox(
+                                        width: 19,
+                                        height: 19,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.delete_outline_rounded,
+                                        color: Colors.white,
+                                        size: 21,
+                                      ),
+                              ),
+                            )
+                          : Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: AppColors.sitioPrimaryDark
+                                    .withValues(alpha: 0.88),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.photo_outlined,
+                                color: AppColors.sitioTextOnPrimary,
+                                size: 17,
+                              ),
+                            ),
                     ),
+
+                    // Degradado inferior.
                     Positioned(
                       left: 0,
                       right: 0,
@@ -124,6 +156,8 @@ class TarjetaMultimediaSitio extends StatelessWidget {
                         ),
                       ),
                     ),
+
+                    // Título de la fotografía.
                     Positioned(
                       left: 12,
                       right: 12,
@@ -149,6 +183,8 @@ class TarjetaMultimediaSitio extends StatelessWidget {
                   ],
                 ),
               ),
+
+              // Información inferior de la tarjeta.
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -189,6 +225,10 @@ class TarjetaMultimediaSitio extends StatelessWidget {
       ),
     );
   }
+
+  // ============================================================
+  // MOSTRAR IMAGEN AMPLIADA
+  // ============================================================
 
   void _mostrarImagenAmpliada(BuildContext context) {
     showDialog<void>(

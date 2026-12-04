@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -10,7 +9,7 @@ import '../../models/sitio/sitio_multimedia_model.dart';
 
 class SitioMultimediaService {
   // ============================================================
-  // OBTENER MULTIMEDIA
+  // OBTENER MULTIMEDIA PRIVADA (PANEL DEL SITIO)
   // ============================================================
 
   Future<List<SitioMultimediaModel>> obtenerMultimedia({
@@ -70,6 +69,63 @@ class SitioMultimediaService {
   }
 
   // ============================================================
+  // OBTENER MULTIMEDIA PÚBLICA (DETALLE DEL SITIO DEL USUARIO)
+  // ============================================================
+
+  Future<List<SitioMultimediaModel>> obtenerMultimediaPublica({
+    required String sitioId,
+  }) async {
+    if (sitioId.trim().isEmpty) {
+      throw Exception('No se encontró el identificador del sitio.');
+    }
+
+    // Esta ruta corresponde al router público usuario/sitio.routes.js.
+    // No se envía token porque el visitante no administra el sitio.
+    final uri = Uri.parse(
+      '${ApiConfig.baseUrl}/sitios/multimedia/$sitioId',
+    );
+
+    final response = await http.get(
+      uri,
+      headers: const {
+        'Accept': 'application/json',
+      },
+    ).timeout(const Duration(seconds: 30));
+
+    if (response.statusCode == 200) {
+      final data = _decodificarRespuesta(response.body);
+
+      if (data is! List) {
+        throw Exception(
+          'El servidor devolvió un formato de galería pública no válido.',
+        );
+      }
+
+      return data.map((item) {
+        if (item is! Map) {
+          throw Exception(
+            'El servidor devolvió una fotografía con formato inválido.',
+          );
+        }
+
+        return SitioMultimediaModel.fromJson(
+          Map<String, dynamic>.from(item),
+        );
+      }).where((imagen) => imagen.activo && imagen.url.trim().isNotEmpty)
+          .toList();
+    }
+
+    throw Exception(
+      _obtenerMensajeError(
+        response.body,
+        mensajePredeterminado:
+            'No fue posible cargar las fotografías adicionales. '
+            'Código HTTP: ${response.statusCode}.',
+      ),
+    );
+  }
+
+  // ============================================================
   // SUBIR IMAGEN A CLOUDINARY
   // ============================================================
 
@@ -89,12 +145,7 @@ class SitioMultimediaService {
       );
     }
 
-    // ----------------------------------------------------------
-    // VALIDAR FORMATO DE IMAGEN
-    // ----------------------------------------------------------
-
     final nombre = archivo.name.toLowerCase();
-
     final MediaType tipo;
 
     if (nombre.endsWith('.jpg') || nombre.endsWith('.jpeg')) {
@@ -112,10 +163,6 @@ class SitioMultimediaService {
       );
     }
 
-    // ----------------------------------------------------------
-    // LEER ARCHIVO
-    // ----------------------------------------------------------
-
     final bytes = await archivo.readAsBytes();
 
     if (bytes.isEmpty) {
@@ -124,25 +171,17 @@ class SitioMultimediaService {
       );
     }
 
-    // ----------------------------------------------------------
-    // PREPARAR SOLICITUD
-    // ----------------------------------------------------------
-
     final uri = Uri.parse(
       '${ApiConfig.baseUrl}/sitiosturisticos/multimedia',
     );
 
-    final request = http.MultipartRequest(
-      'POST',
-      uri,
-    );
+    final request = http.MultipartRequest('POST', uri);
 
     request.headers.addAll({
       'Authorization': 'Bearer $token',
       'Accept': 'application/json',
     });
 
-    // Debe coincidir con upload.single('imagen') del backend.
     request.files.add(
       http.MultipartFile.fromBytes(
         'imagen',
@@ -158,10 +197,6 @@ class SitioMultimediaService {
       'idioma': 'es',
     });
 
-    // ----------------------------------------------------------
-    // ENVIAR IMAGEN
-    // ----------------------------------------------------------
-
     try {
       final streamedResponse = await request.send().timeout(
         const Duration(seconds: 90),
@@ -173,16 +208,9 @@ class SitioMultimediaService {
         },
       );
 
-      final response = await http.Response.fromStream(
-        streamedResponse,
-      );
+      final response = await http.Response.fromStream(streamedResponse);
 
-      // --------------------------------------------------------
-      // RESPUESTA EXITOSA
-      // --------------------------------------------------------
-
-      if (response.statusCode == 200 ||
-          response.statusCode == 201) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         final data = _decodificarRespuesta(response.body);
 
         if (data is! Map) {
@@ -205,10 +233,6 @@ class SitioMultimediaService {
         );
       }
 
-      // --------------------------------------------------------
-      // RESPUESTA CON ERROR
-      // --------------------------------------------------------
-
       throw Exception(
         _obtenerMensajeError(
           response.body,
@@ -224,6 +248,49 @@ class SitioMultimediaService {
         'Ocurrió un problema al enviar la imagen: $error',
       );
     }
+  }
+
+    // ============================================================
+  // ELIMINAR FOTOGRAFÍA SUBIDA POR EL SITIO
+  // ============================================================
+
+  Future<void> eliminarMultimedia({
+    required String token,
+    required String multimediaId,
+  }) async {
+    if (token.trim().isEmpty) {
+      throw Exception('No hay una sesión disponible.');
+    }
+
+    if (multimediaId.trim().isEmpty) {
+      throw Exception('No se encontró el identificador de la fotografía.');
+    }
+
+    final uri = Uri.parse(
+      '${ApiConfig.baseUrl}/sitiosturisticos/multimedia/$multimediaId',
+    );
+
+    final response = await http.delete(
+      uri,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/json',
+      },
+    ).timeout(const Duration(seconds: 30));
+
+    if (response.statusCode == 200 ||
+        response.statusCode == 204) {
+      return;
+    }
+
+    throw Exception(
+      _obtenerMensajeError(
+        response.body,
+        mensajePredeterminado:
+            'No fue posible eliminar la fotografía. '
+            'Código HTTP: ${response.statusCode}.',
+      ),
+    );
   }
 
   // ============================================================
@@ -255,14 +322,12 @@ class SitioMultimediaService {
         final mensaje = data['mensaje'];
         final detalle = data['error'] ?? data['message'];
 
-        if (detalle != null &&
-            detalle.toString().trim().isNotEmpty) {
+        if (detalle != null && detalle.toString().trim().isNotEmpty) {
           return '${mensaje ?? mensajePredeterminado}\n'
               'Detalle: ${detalle.toString()}';
         }
 
-        if (mensaje != null &&
-            mensaje.toString().trim().isNotEmpty) {
+        if (mensaje != null && mensaje.toString().trim().isNotEmpty) {
           return mensaje.toString();
         }
       }
