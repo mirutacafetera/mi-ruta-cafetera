@@ -300,8 +300,56 @@ const actualizarMultimedia = async (req, res) => {
   }
 };
 
+const obtenerMultimediaPublica = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        mensaje: 'ID de sitio no válido.',
+      });
+    }
+
+    const sitioExiste = await SitioTuristico.exists({ _id: id });
+
+    if (!sitioExiste) {
+      return res.status(404).json({
+        mensaje: 'Sitio turístico no encontrado.',
+      });
+    }
+
+    const imagenes = await Multimedia.find({
+      sitio: id,
+      tipo: 'imagen',
+      activo: true,
+    })
+      .select('_id tipo titulo descripcion url idioma activo')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json(
+      imagenes.map((imagen) => ({
+        id: imagen._id.toString(),
+        tipo: imagen.tipo,
+        titulo: imagen.titulo,
+        descripcion: imagen.descripcion,
+        url: imagen.url,
+        idioma: imagen.idioma,
+        activo: imagen.activo,
+      }))
+    );
+  } catch (error) {
+    console.error('Error al obtener multimedia pública:', error);
+
+    return res.status(500).json({
+      mensaje: 'Error al obtener las fotografías del sitio.',
+    });
+  }
+};
+
 module.exports = {
   obtenerMultimedia,
   subirImagen,
   actualizarMultimedia,
+  obtenerMultimediaPublica,
 };
