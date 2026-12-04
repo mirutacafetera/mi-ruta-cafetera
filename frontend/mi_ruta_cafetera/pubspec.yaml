@@ -46,6 +46,7 @@ dependencies:
   just_audio: ^0.10.6
   font_awesome_flutter: ^11.0.0
   path_provider: ^2.1.6
+  syncfusion_flutter_pdfviewer: ^35.2.15
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +72,7 @@ flutter:
   # Assets de la aplicación
   assets:
     - assets/img/mi_ruta_cafetera.png
+    - assets/documentos/MANUAL_DE_USUARIO.pdf
     - assets/img/iconoia.png
     - assets/img/logo-completo.png
     - assets/img/fondo-i-sesion.png

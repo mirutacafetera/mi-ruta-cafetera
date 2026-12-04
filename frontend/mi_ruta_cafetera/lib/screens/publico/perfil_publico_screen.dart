@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/textos.dart';
@@ -11,6 +12,7 @@ import '../usuario/crear_avatar_screen.dart';
 import '../usuario/editar_perfil_screen.dart';
 import '../usuario/eliminar_cuenta_screen.dart';
 import '../usuario/fotografia_perfil_screen.dart';
+import '../usuario/informacion_documentos_screen.dart';
 import '../usuario/mis_reservas_screen.dart';
 import '../usuario/preferencias_screen.dart';
 
@@ -304,6 +306,20 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
 
           const SizedBox(height: AppDimensions.spacingMd),
 
+          // NUEVA OPCIÓN: INFORMACIÓN Y DOCUMENTOS
+          _OpcionCuenta(
+            icono: Icons.folder_open_rounded,
+            titulo: 'Información y documentos',
+            descripcion:
+                'Consulta la política de datos, los términos y el manual de usuario',
+            onTap: () => _abrir(
+              const InformacionDocumentosScreen(),
+            ),
+          ),
+
+          const SizedBox(height: AppDimensions.spacingMd),
+
+          // AYUDA Y SOPORTE: SE CONSERVA SIN CAMBIOS
           _OpcionCuenta(
             icono: Icons.support_agent_rounded,
             titulo: AyudaTextos.titulo,
