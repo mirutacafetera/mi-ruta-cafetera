@@ -6,12 +6,13 @@ import 'screens/admin/pantalla_administrador.dart';
 import 'screens/legales/flujo_legal_screen.dart';
 import 'screens/mapa_screen_2.dart';
 import 'screens/publico/bienvenida_screen.dart';
-import 'screens/publico/public_shell_screen.dart';
+import 'screens/sitio/panel_sitio_screen.dart';
 import 'screens/sitio/sitio_login_screen.dart';
 import 'screens/usuario/login_usuario_screen.dart';
 import 'screens/usuario/registro_usuario_screen.dart';
 import 'services/admin/admin_servicio_autenticacion.dart';
 import 'services/google_auth_service.dart';
+import 'services/sitio/sitio_sesion_service.dart';
 import 'services/usuario/preferencias_service.dart';
 import 'services/usuario/usuario_sesion_service.dart';
 import 'theme/app_theme.dart';
@@ -83,7 +84,7 @@ class MiRutaCafeteraApp extends StatelessWidget {
       initialRoute: '/',
 
       routes: {
-        // ENTRADA PRINCIPAL: primero verifica la aceptación legal.
+        // ENTRADA PRINCIPAL.
         '/': (context) {
           if (!PreferenciasService
               .instance.documentosLegalesAceptados) {
@@ -94,17 +95,20 @@ class MiRutaCafeteraApp extends StatelessWidget {
 
                 if (!context.mounted) return;
 
-                Navigator.pushReplacementNamed(context, '/bienvenida');
+                Navigator.pushReplacementNamed(
+                  context,
+                  '/bienvenida',
+                );
               },
             );
           }
 
-          return _pantallaPrincipal();
+          return const PantallaInicioSesionRestaurada();
         },
 
-        // BIENVENIDA Y ACCESO A LA APLICACIÓN.
+        // BIENVENIDA: siempre muestra la pantalla pública.
         '/bienvenida': (context) {
-          return _pantallaPrincipal();
+          return const BienvenidaScreen();
         },
 
         // ADMINISTRADOR.
@@ -115,12 +119,16 @@ class MiRutaCafeteraApp extends StatelessWidget {
           );
         },
 
-        // INICIO DE SESIÓN DEL SITIO TURÍSTICO.
+        // SITIO TURÍSTICO.
         '/sitio-login': (context) {
           return const SitioLoginScreen();
         },
 
-        // MAPA GENERAL: exclusivo de usuarios con sesión.
+        '/panel-sitio': (context) {
+          return const PanelSitioScreen();
+        },
+
+        // USUARIO.
         '/mapa': (context) {
           if (UsuarioSesionService.instance.sesionActual.value == null) {
             return const LoginUsuarioScreen();
@@ -129,24 +137,83 @@ class MiRutaCafeteraApp extends StatelessWidget {
           return const MapaScreen2();
         },
 
-        // INICIO DE SESIÓN DEL USUARIO.
         '/login-usuario': (context) {
           return const LoginUsuarioScreen();
         },
 
-        // REGISTRO DE USUARIO.
         '/registro-usuario': (context) {
           return const RegistroUsuarioScreen();
         },
       },
     );
   }
+}
 
-  Widget _pantallaPrincipal() {
-    if (UsuarioSesionService.instance.sesionActual.value != null) {
-      return const PublicShellScreen();
+// Comprueba las sesiones guardadas al iniciar la aplicación.
+class PantallaInicioSesionRestaurada extends StatefulWidget {
+  const PantallaInicioSesionRestaurada({super.key});
+
+  @override
+  State<PantallaInicioSesionRestaurada> createState() =>
+      _PantallaInicioSesionRestauradaState();
+}
+
+class _PantallaInicioSesionRestauradaState
+    extends State<PantallaInicioSesionRestaurada> {
+  @override
+  void initState() {
+    super.initState();
+    _comprobarSesiones();
+  }
+
+  Future<void> _comprobarSesiones() async {
+    // ADMINISTRADOR.
+    final tokenAdmin = AdminServicioAutenticacion.tokenAdmin;
+
+    if (tokenAdmin != null && tokenAdmin.isNotEmpty) {
+      _navegar('/admin');
+      return;
     }
 
-    return const BienvenidaScreen();
+    // USUARIO.
+    if (UsuarioSesionService.instance.sesionActual.value != null) {
+      _navegar('/usuario');
+      return;
+    }
+
+    // SITIO TURÍSTICO.
+    final servicioSitio = SitioSesionService();
+    final haySesionSitio = await servicioSitio.haySesionActiva();
+
+    if (!mounted) return;
+
+    if (haySesionSitio) {
+      _navegar('/panel-sitio');
+      return;
+    }
+
+    _navegar('/bienvenida');
+  }
+
+  void _navegar(String ruta) {
+    if (!mounted) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        ruta,
+        (route) => false,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
   }
 }

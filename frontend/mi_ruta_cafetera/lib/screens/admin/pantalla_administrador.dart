@@ -1,4 +1,6 @@
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../controllers/admin/controlador_pantalla_administrador.dart';
 import '../../controllers/admin/cuenta/cuenta_admin_controlador.dart';
@@ -48,6 +50,8 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
   final GlobalKey<ScaffoldState> _claveScaffold =
       GlobalKey<ScaffoldState>();
 
+  final List<String> _historialModulos = ['inicio'];
+
   @override
   void initState() {
     super.initState();
@@ -88,17 +92,43 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
     );
   }
 
+  // Cambiar de módulo y guardar el historial.
+  void _cambiarModulo(String opcion) {
+    final opcionNormalizada = opcion.trim().toLowerCase();
+
+    if (opcionNormalizada.isEmpty ||
+        opcionNormalizada == controlador.opcion) {
+      return;
+    }
+
+    _historialModulos.add(opcionNormalizada);
+    controlador.cambiarOpcion(opcionNormalizada);
+  }
+
+  // Regresar al módulo anterior.
+  void _volverModuloAnterior() {
+    if (_historialModulos.length <= 1) return;
+
+    _historialModulos.removeLast();
+
+    final moduloAnterior = _historialModulos.last;
+
+    controlador.cambiarOpcion(moduloAnterior);
+  }
+
+  // Cerrar sesión y eliminar las credenciales.
   Future<void> _cerrarSesion() async {
     await AdminServicioAutenticacion.cerrarSesion();
 
     if (!mounted) return;
 
     Navigator.of(context).pushNamedAndRemoveUntil(
-      '/',
+      '/bienvenida',
       (route) => false,
     );
   }
 
+  // Confirmar cierre de sesión.
   Future<void> _confirmarCerrarSesion() async {
     final confirmar = await showDialog<bool>(
       context: context,
@@ -131,6 +161,43 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
     }
   }
 
+  // Salir de la aplicación sin eliminar la sesión.
+  Future<void> _confirmarSalir() async {
+    final salir = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Salir de la aplicación'),
+          content: const Text(
+            '¿Deseas salir de la aplicación? Tu sesión permanecerá '
+            'guardada para que puedas volver a ingresar sin iniciar '
+            'sesión nuevamente.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Salir'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (salir == true && mounted) {
+      // Salir sin eliminar el token ni las credenciales.
+      await SystemNavigator.pop();
+    }
+  }
+
+  // Controlar las opciones del menú lateral.
   void _manejarOpcion(String opcion) {
     final opcionNormalizada = opcion.trim().toLowerCase();
 
@@ -140,7 +207,30 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
       return;
     }
 
-    controlador.cambiarOpcion(opcionNormalizada);
+    if (opcionNormalizada == 'salir') {
+      _confirmarSalir();
+      return;
+    }
+
+    _cambiarModulo(opcionNormalizada);
+  }
+
+  // Controlar el botón físico o gesto de Atrás.
+  Future<void> _manejarAtras() async {
+    // Si el menú lateral está abierto, cerrarlo primero.
+    if (_claveScaffold.currentState?.isDrawerOpen ?? false) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    // Si hay módulos anteriores, regresar al anterior.
+    if (_historialModulos.length > 1) {
+      _volverModuloAnterior();
+      return;
+    }
+
+    // Si estamos en Inicio, preguntar si desea salir.
+    await _confirmarSalir();
   }
 
   void _abrirMapa() {
@@ -153,7 +243,7 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
   }
 
   void _abrirUsuarios() {
-    controlador.cambiarOpcion('usuarios');
+    _cambiarModulo('usuarios');
   }
 
   @override
@@ -166,23 +256,30 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
       _ => controlador.titulo,
     };
 
-    return Scaffold(
-      key: _claveScaffold,
-      appBar: AppBar(
-        title: Text(titulo),
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.white,
-        elevation: AppDimensions.elevationNone,
-      ),
-      drawer: AdminMenuLateral(
-        nombre: widget.nombre,
-        email: widget.email,
-        fotoPerfilControlador: fotoPerfilControlador,
-        onOpcionSeleccionada: _manejarOpcion,
-        opcionSeleccionada: controlador.opcion,
-      ),
-      body: FondoAdmin(
-        child: _contenido(),
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _manejarAtras();
+      },
+      child: Scaffold(
+        key: _claveScaffold,
+        appBar: AppBar(
+          title: Text(titulo),
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.white,
+          elevation: AppDimensions.elevationNone,
+        ),
+        drawer: AdminMenuLateral(
+          nombre: widget.nombre,
+          email: widget.email,
+          fotoPerfilControlador: fotoPerfilControlador,
+          onOpcionSeleccionada: _manejarOpcion,
+          opcionSeleccionada: controlador.opcion,
+        ),
+        body: FondoAdmin(
+          child: _contenido(),
+        ),
       ),
     );
   }
@@ -249,11 +346,11 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
       fotoPerfilControlador: fotoPerfilControlador,
       onAbrirMapa: _abrirMapa,
       onGestionarSitios: () {
-        controlador.cambiarOpcion('sitios');
+        _cambiarModulo('sitios');
       },
       onGestionarUsuarios: _abrirUsuarios,
       onAbrirCuenta: () {
-        controlador.cambiarOpcion('perfil');
+        _cambiarModulo('perfil');
       },
     );
   }
