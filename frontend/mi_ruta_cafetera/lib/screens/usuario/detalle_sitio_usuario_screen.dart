@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import '../../models/contenido_model.dart';
 import '../../models/sitio_turistico_model.dart';
 import '../../models/sitio/sitio_actividad_model.dart';
+import '../../models/sitio/sitio_multimedia_model.dart';
 import '../../services/contenido_service.dart';
 import '../../services/sitio_service.dart';
 import '../../services/sitio/sitio_actividades_service.dart';
+import '../../services/sitio/sitio_multimedia_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_dimensions.dart';
 import '../../widgets/navegacion/boton_regresar.dart';
@@ -51,15 +53,20 @@ class _DetalleSitioUsuarioScreenState
   final SitioActividadesService _actividadesService =
       SitioActividadesService();
 
+  final SitioMultimediaService _multimediaService =
+      SitioMultimediaService();
+
   late final DetalleSitioAudio _audioController;
   late bool _esFavorito;
   late SitioTuristicoModel _sitio;
 
   List<ContenidoModel> _contenidos = [];
   List<SitioActividadModel> _actividades = [];
+  List<SitioMultimediaModel> _multimedia = [];
 
   bool _cargandoContenido = true;
   bool _cargandoActividades = true;
+  bool _cargandoMultimedia = true;
   bool _procesandoFavorito = false;
 
   String? _errorContenido;
@@ -75,6 +82,7 @@ class _DetalleSitioUsuarioScreenState
     _refrescarSitio();
     _cargarContenido();
     _cargarActividades();
+    _cargarMultimediaPublica();
   }
 
   Future<void> _refrescarSitio() async {
@@ -128,6 +136,31 @@ class _DetalleSitioUsuarioScreenState
       if (mounted) {
         setState(() {
           _cargandoContenido = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _cargarMultimediaPublica() async {
+    try {
+      final sitioId = _sitio.id.trim();
+      if (sitioId.isEmpty) return;
+
+      final resultado = await _multimediaService.obtenerMultimediaPublica(
+        sitioId: sitioId,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _multimedia = resultado;
+      });
+    } catch (e, stackTrace) {
+      debugPrint('Error al cargar multimedia pública del sitio: $e');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _cargandoMultimedia = false;
         });
       }
     }
@@ -850,6 +883,10 @@ class _DetalleSitioUsuarioScreenState
           .expand((actividad) => actividad.imagenes)
           .map((url) => url.trim())
           .where((url) => url.isNotEmpty),
+      ..._multimedia
+          .where((elemento) => elemento.activo)
+          .map((elemento) => elemento.url.trim())
+          .where((url) => url.isNotEmpty),
     }.toList();
 
     return Scaffold(
@@ -977,6 +1014,7 @@ class _DetalleSitioUsuarioScreenState
               // GALERÍA DE FOTOGRAFÍAS
               if (_cargandoContenido ||
                   _cargandoActividades ||
+                  _cargandoMultimedia ||
                   imagenes.isNotEmpty) ...[
                 const SizedBox(height: AppDimensions.spacingLg),
                 _construirSeparadorGaleria(),
@@ -990,7 +1028,9 @@ class _DetalleSitioUsuarioScreenState
                 ),
                 DetalleGaleria(
                   imagenes: imagenes,
-                  cargando: _cargandoContenido || _cargandoActividades,
+                  cargando: _cargandoContenido ||
+                      _cargandoActividades ||
+                      _cargandoMultimedia,
                   mostrarEncabezado: false,
                 ),
               ],
