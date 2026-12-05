@@ -283,7 +283,7 @@ class _CrearRutaUsuarioScreenState
         )
         .toList();
 
-    if (sitiosIds.length < 2) {
+    if (sitiosIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Tr(

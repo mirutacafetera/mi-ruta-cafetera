@@ -1,9 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 
 import '../../theme/app_colors.dart';
+import '../../l10n/textos.dart';
+import '../../services/usuario/preferencias_service.dart';
 import '../legales/politica_datos_screen.dart';
 import '../legales/terminos_condiciones_screen.dart';
 
@@ -48,11 +49,11 @@ class InformacionDocumentosScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _presentacion(),
+                          _presentacion(context),
                           const SizedBox(height: 25),
-                          const Text(
-                            'DOCUMENTOS DISPONIBLES',
-                            style: TextStyle(
+                          Text(
+                            context.t('DOCUMENTOS DISPONIBLES'),
+                            style: const TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -62,10 +63,12 @@ class InformacionDocumentosScreen extends StatelessWidget {
                           const SizedBox(height: 14),
                           _tarjetaDocumento(
                             icono: Icons.privacy_tip_outlined,
-                            titulo:
-                                'Política de tratamiento de datos personales',
-                            descripcion:
-                                'Conoce cómo recopilamos, utilizamos y protegemos tus datos personales.',
+                            titulo: context.t(
+                              'Política de tratamiento de datos personales',
+                            ),
+                            descripcion: context.t(
+                              'Conoce cómo recopilamos, utilizamos y protegemos tus datos personales.',
+                            ),
                             numero: '01',
                             colorIcono: AppColors.primary,
                             onTap: () {
@@ -81,9 +84,12 @@ class InformacionDocumentosScreen extends StatelessWidget {
                           const SizedBox(height: 14),
                           _tarjetaDocumento(
                             icono: Icons.gavel_outlined,
-                            titulo: 'Términos y condiciones de uso',
-                            descripcion:
-                                'Consulta las condiciones y responsabilidades al utilizar la aplicación.',
+                            titulo: context.t(
+                              'Términos y condiciones de uso',
+                            ),
+                            descripcion: context.t(
+                              'Consulta las condiciones y responsabilidades al utilizar la aplicación.',
+                            ),
                             numero: '02',
                             colorIcono: AppColors.coffee,
                             onTap: () {
@@ -100,9 +106,10 @@ class InformacionDocumentosScreen extends StatelessWidget {
                           const SizedBox(height: 14),
                           _tarjetaDocumento(
                             icono: Icons.menu_book_rounded,
-                            titulo: 'Manual de usuario',
-                            descripcion:
-                                'Aprende a utilizar las principales funciones de Mi Ruta Cafetera.',
+                            titulo: context.t('Manual de usuario'),
+                            descripcion: context.t(
+                              'Aprende a utilizar las principales funciones de Mi Ruta Cafetera.',
+                            ),
                             numero: '03',
                             colorIcono: AppColors.secondary,
                             onTap: () {
@@ -113,7 +120,7 @@ class InformacionDocumentosScreen extends StatelessWidget {
                             },
                           ),
                           const SizedBox(height: 24),
-                          _notaInformativa(),
+                          _notaInformativa(context),
                         ],
                       ),
                     ),
@@ -148,7 +155,7 @@ class InformacionDocumentosScreen extends StatelessWidget {
               Icons.arrow_back_rounded,
               color: Colors.white,
             ),
-            tooltip: 'Volver al perfil',
+            tooltip: context.t('Volver al perfil'),
           ),
           const SizedBox(width: 8),
           Container(
@@ -165,20 +172,20 @@ class InformacionDocumentosScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 13),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Información y documentos',
-                  style: TextStyle(
+                  context.t('Información y documentos'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                SizedBox(height: 4),
-                Text(
+                const SizedBox(height: 4),
+                const Text(
                   'Mi Ruta Cafetera',
                   style: TextStyle(
                     color: Colors.white70,
@@ -194,7 +201,7 @@ class InformacionDocumentosScreen extends StatelessWidget {
   }
 
   // PRESENTACIÓN
-  Widget _presentacion() {
+  Widget _presentacion(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -220,22 +227,24 @@ class InformacionDocumentosScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Todo lo que necesitas saber',
-                  style: TextStyle(
+                  context.t('Todo lo que necesitas saber'),
+                  style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                SizedBox(height: 7),
+                const SizedBox(height: 7),
                 Text(
-                  'Aquí encontrarás la información legal y las guías de uso de Mi Ruta Cafetera.',
-                  style: TextStyle(
+                  context.t(
+                    'Aquí encontrarás la información legal y las guías de uso de Mi Ruta Cafetera.',
+                  ),
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
                     height: 1.5,
@@ -298,7 +307,7 @@ class InformacionDocumentosScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'DOCUMENTO $numero',
+                      '${Textos.t('DOCUMENTO')} $numero',
                       style: TextStyle(
                         color: colorIcono,
                         fontSize: 10,
@@ -342,26 +351,28 @@ class InformacionDocumentosScreen extends StatelessWidget {
   }
 
   // NOTA INFORMATIVA
-  Widget _notaInformativa() {
+  Widget _notaInformativa(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(15),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
+          const Icon(
             Icons.info_outline_rounded,
             color: AppColors.primary,
             size: 20,
           ),
-          SizedBox(width: 10),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Puedes consultar estos documentos cuando lo necesites desde tu perfil.',
-              style: TextStyle(
+              context.t(
+                'Puedes consultar estos documentos cuando lo necesites desde tu perfil.',
+              ),
+              style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 12,
                 height: 1.5,
@@ -380,6 +391,11 @@ class ManualUsuarioScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // La ruta cambia según el idioma elegido
+    final rutaManual = IdiomaScope.of(context) == IdiomaApp.en
+        ? 'assets/documentos/MANUAL_DE_USUARIO_ingles.pdf'
+        : 'assets/documentos/MANUAL_DE_USUARIO.pdf';
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: AppColors.primary,
@@ -416,7 +432,7 @@ class ManualUsuarioScreen extends StatelessWidget {
                           Icons.arrow_back_rounded,
                           color: Colors.white,
                         ),
-                        tooltip: 'Volver a documentos',
+                        tooltip: context.t('Volver a documentos'),
                       ),
                       const SizedBox(width: 8),
                       Container(
@@ -433,22 +449,22 @@ class ManualUsuarioScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 13),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Manual de usuario',
-                              style: TextStyle(
+                              context.t('Manual de usuario'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 17,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text(
-                              'Guía de Mi Ruta Cafetera',
-                              style: TextStyle(
+                              context.t('Guía de Mi Ruta Cafetera'),
+                              style: const TextStyle(
                                 color: Colors.white70,
                                 fontSize: 12,
                               ),
@@ -465,7 +481,8 @@ class ManualUsuarioScreen extends StatelessWidget {
                   child: Container(
                     color: AppColors.background,
                     child: SfPdfViewer.asset(
-                      'assets/documentos/MANUAL_DE_USUARIO.pdf',
+                      rutaManual,
+                      key: ValueKey(rutaManual),
                     ),
                   ),
                 ),

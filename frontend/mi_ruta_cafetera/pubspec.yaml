@@ -73,6 +73,7 @@ flutter:
   assets:
     - assets/img/mi_ruta_cafetera.png
     - assets/documentos/MANUAL_DE_USUARIO.pdf
+    - assets/documentos/MANUAL_DE_USUARIO_ingles.pdf
     - assets/img/iconoia.png
     - assets/img/logo-completo.png
     - assets/img/fondo-i-sesion.png

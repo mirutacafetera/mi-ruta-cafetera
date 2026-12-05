@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'politica_datos_screen.dart';
 import 'terminos_condiciones_screen.dart';
@@ -20,7 +21,9 @@ class FlujoLegalScreen extends StatefulWidget {
 class _FlujoLegalScreenState extends State<FlujoLegalScreen> {
   int _pantallaActual = 0;
 
-  // Avanza únicamente al pulsar el botón Siguiente.
+  DateTime? _ultimoIntentoSalida;
+
+  // Avanza al siguiente documento.
   void _siguiente() {
     if (_pantallaActual < 2) {
       setState(() {
@@ -29,7 +32,7 @@ class _FlujoLegalScreenState extends State<FlujoLegalScreen> {
     }
   }
 
-  // Regresa a la pantalla anterior.
+  // Retrocede únicamente entre documentos legales.
   void _atras() {
     if (_pantallaActual > 0) {
       setState(() {
@@ -38,12 +41,87 @@ class _FlujoLegalScreenState extends State<FlujoLegalScreen> {
     }
   }
 
-  // Cualquier deslizamiento horizontal regresa.
+  // Solicita confirmación para salir de la aplicación.
+  Future<void> _solicitarSalida() async {
+    final ahora = DateTime.now();
+
+    if (_ultimoIntentoSalida == null ||
+        ahora.difference(_ultimoIntentoSalida!) >
+            const Duration(seconds: 2)) {
+      _ultimoIntentoSalida = ahora;
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Si deseas salir de Mi Ruta Cafetera, '
+              'vuelve a intentarlo.',
+            ),
+            duration: Duration(seconds: 2),
+          ),
+        );
+
+      return;
+    }
+
+    _ultimoIntentoSalida = null;
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    final salir = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('¿Deseas salir?'),
+          content: const Text(
+            '¿Estás segura de que deseas salir de Mi Ruta Cafetera?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: const Text('Seguir aquí'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('Salir'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (salir == true) {
+      await SystemNavigator.pop();
+    }
+  }
+
+  // Controla el botón físico de retroceso.
+  void _manejarRetroceso(bool didPop) {
+    if (didPop) return;
+
+    if (_pantallaActual > 0) {
+      _atras();
+    } else {
+      _solicitarSalida();
+    }
+  }
+
+  // Detecta el gesto de deslizar de izquierda a derecha.
   void _manejarDeslizamiento(DragEndDetails details) {
     final velocidad = details.primaryVelocity ?? 0;
 
-    if (velocidad.abs() > 100) {
-      _atras();
+    if (velocidad > 250) {
+      if (_pantallaActual > 0) {
+        _atras();
+      } else {
+        _solicitarSalida();
+      }
     }
   }
 
@@ -54,6 +132,7 @@ class _FlujoLegalScreenState extends State<FlujoLegalScreen> {
     switch (_pantallaActual) {
       case 0:
         pantalla = PoliticaDatosScreen(
+          onAtras: null,
           onSiguiente: _siguiente,
         );
         break;
@@ -76,10 +155,16 @@ class _FlujoLegalScreenState extends State<FlujoLegalScreen> {
         pantalla = const SizedBox.shrink();
     }
 
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragEnd: _manejarDeslizamiento,
-      child: pantalla,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        _manejarRetroceso(didPop);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: _manejarDeslizamiento,
+        child: pantalla,
+      ),
     );
   }
 }

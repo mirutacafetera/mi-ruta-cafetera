@@ -6,6 +6,8 @@ import 'screens/admin/pantalla_administrador.dart';
 import 'screens/legales/flujo_legal_screen.dart';
 import 'screens/mapa_screen_2.dart';
 import 'screens/publico/bienvenida_screen.dart';
+import 'screens/publico/public_shell_screen.dart';
+import 'screens/publico/seleccion_idioma_screen.dart';
 import 'screens/sitio/panel_sitio_screen.dart';
 import 'screens/sitio/sitio_login_screen.dart';
 import 'screens/usuario/login_usuario_screen.dart';
@@ -85,7 +87,18 @@ class MiRutaCafeteraApp extends StatelessWidget {
 
       routes: {
         // ENTRADA PRINCIPAL.
+        // PRIMERO: SELECCIÓN DEL IDIOMA.
         '/': (context) {
+          if (!PreferenciasService
+              .instance.idiomaInicialSeleccionado) {
+            return SeleccionIdiomaScreen(
+              onContinuar: () async {
+                Navigator.of(context).pushNamed('/');
+              },
+            );
+          }
+
+          // SEGUNDO: DOCUMENTOS LEGALES.
           if (!PreferenciasService
               .instance.documentosLegalesAceptados) {
             return FlujoLegalScreen(
@@ -95,20 +108,30 @@ class MiRutaCafeteraApp extends StatelessWidget {
 
                 if (!context.mounted) return;
 
-                Navigator.pushReplacementNamed(
+                Navigator.pushNamedAndRemoveUntil(
                   context,
                   '/bienvenida',
+                  (route) => false,
                 );
               },
             );
           }
 
+          // TERCERO: COMPROBAR SESIONES GUARDADAS.
           return const PantallaInicioSesionRestaurada();
         },
 
-        // BIENVENIDA: siempre muestra la pantalla pública.
+        // BIENVENIDA: PRIMERA PANTALLA DEL USUARIO.
         '/bienvenida': (context) {
           return const BienvenidaScreen();
+        },
+
+        // INICIO PRINCIPAL DEL USUARIO AUTENTICADO.
+        // SIEMPRE COMIENZA EN LA PESTAÑA INICIO.
+        '/inicio': (context) {
+          return const PublicShellScreen(
+            initialIndex: 0,
+          );
         },
 
         // ADMINISTRADOR.
@@ -128,7 +151,8 @@ class MiRutaCafeteraApp extends StatelessWidget {
           return const PanelSitioScreen();
         },
 
-        // USUARIO.
+        // MAPA.
+        // SE CONSERVA ESTA RUTA PARA LOS ACCESOS DIRECTOS.
         '/mapa': (context) {
           if (UsuarioSesionService.instance.sesionActual.value == null) {
             return const LoginUsuarioScreen();
@@ -137,6 +161,7 @@ class MiRutaCafeteraApp extends StatelessWidget {
           return const MapaScreen2();
         },
 
+        // USUARIO.
         '/login-usuario': (context) {
           return const LoginUsuarioScreen();
         },
@@ -149,7 +174,7 @@ class MiRutaCafeteraApp extends StatelessWidget {
   }
 }
 
-// Comprueba las sesiones guardadas al iniciar la aplicación.
+// COMPROBAR LAS SESIONES GUARDADAS AL INICIAR LA APLICACIÓN.
 class PantallaInicioSesionRestaurada extends StatefulWidget {
   const PantallaInicioSesionRestaurada({super.key});
 
@@ -176,8 +201,9 @@ class _PantallaInicioSesionRestauradaState
     }
 
     // USUARIO.
+    // SI TIENE SESIÓN, ENTRAR A INICIO, NO AL MAPA.
     if (UsuarioSesionService.instance.sesionActual.value != null) {
-      _navegar('/usuario');
+      _navegar('/inicio');
       return;
     }
 
@@ -192,6 +218,7 @@ class _PantallaInicioSesionRestauradaState
       return;
     }
 
+    // SI NO HAY SESIONES, IR A BIENVENIDA.
     _navegar('/bienvenida');
   }
 

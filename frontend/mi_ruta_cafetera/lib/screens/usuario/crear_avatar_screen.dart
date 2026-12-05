@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 
+import '../../l10n/textos.dart';
 import '../../models/usuario/avatar_cafetero_model.dart';
 import '../../models/usuario/usuario_sesion_model.dart';
 import '../../services/usuario/perfil_usuario_service.dart';
@@ -8,7 +10,6 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_dimensions.dart';
 import '../../widgets/usuario/avatar_cafetero.dart';
 import '../../widgets/usuario/avatar_cafetero_painter.dart';
-import '../../l10n/textos.dart';
 
 // ============================================================
 // CREAR / EDITAR AVATAR CAFETERO
@@ -175,7 +176,9 @@ class _CrearAvatarScreenState extends State<CrearAvatarScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            mensaje.isEmpty ? Textos.t('Avatar guardado.') : mensaje,
+            mensaje.isEmpty
+                ? Textos.t('Avatar guardado.')
+                : mensaje,
           ),
         ),
       );
@@ -345,8 +348,12 @@ class _CrearAvatarScreenState extends State<CrearAvatarScreen> {
         ),
         subtitle: Text(
           _tieneFoto
-              ? Textos.t('Tu foto de Google no se elimina; puedes volver a mostrarla cuando quieras.')
-              : Textos.t('Se mostrará en tu perfil y en tus reseñas.'),
+              ? Textos.t(
+                  'Tu foto de Google no se elimina; puedes volver a mostrarla cuando quieras.',
+                )
+              : Textos.t(
+                  'Se mostrará en tu perfil y en tus reseñas.',
+                ),
           style: const TextStyle(
             color: AppColors.textSecondary,
             fontSize: 13,
@@ -454,7 +461,11 @@ class _CrearAvatarScreenState extends State<CrearAvatarScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.check_rounded),
-          label: Text(_guardando ? Textos.t('Guardando…') : Textos.t('Guardar avatar')),
+          label: Text(
+            _guardando
+                ? Textos.t('Guardando…')
+                : Textos.t('Guardar avatar'),
+          ),
         ),
       ),
     );
@@ -494,12 +505,17 @@ class _OpcionAvatar extends StatelessWidget {
               border: Border.all(color: AppColors.border),
             ),
           )
-        : AvatarCafetero(avatar: vistaPrevia, size: lado - 8);
+        : AvatarCafetero(
+            avatar: vistaPrevia,
+            size: lado - 8,
+          );
+
+    final etiquetaTraducida = Textos.t(etiqueta);
 
     return Semantics(
       button: true,
       selected: seleccionada,
-      label: etiqueta,
+      label: etiquetaTraducida,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
@@ -525,7 +541,7 @@ class _OpcionAvatar extends StatelessWidget {
               ),
               const SizedBox(height: AppDimensions.spacingXs),
               Text(
-                etiqueta,
+                etiquetaTraducida,
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
