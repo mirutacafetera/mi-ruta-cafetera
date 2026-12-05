@@ -28,7 +28,8 @@ class PerfilPublicoScreen extends StatelessWidget {
       ),
       body: SafeArea(
         child: ValueListenableBuilder<UsuarioSesionModel?>(
-          valueListenable: UsuarioSesionService.instance.sesionActual,
+          valueListenable:
+              UsuarioSesionService.instance.sesionActual,
           builder: (context, sesion, _) {
             if (sesion == null) {
               return SingleChildScrollView(
@@ -148,7 +149,9 @@ class PerfilPublicoScreen extends StatelessWidget {
         ),
         const SizedBox(height: AppDimensions.sectionGap),
         Container(
-          padding: const EdgeInsets.all(AppDimensions.spacingXl),
+          padding: const EdgeInsets.all(
+            AppDimensions.spacingXl,
+          ),
           decoration: BoxDecoration(
             color: AppColors.cream,
             borderRadius: BorderRadius.circular(
@@ -164,7 +167,9 @@ class PerfilPublicoScreen extends StatelessWidget {
                 color: AppColors.secondary,
                 size: AppDimensions.iconLg,
               ),
-              const SizedBox(width: AppDimensions.spacingMd),
+              const SizedBox(
+                width: AppDimensions.spacingMd,
+              ),
               Expanded(
                 child: Text(
                   context.t('perfil.pub.explora'),
@@ -189,7 +194,8 @@ class _PerfilCuenta extends StatefulWidget {
   const _PerfilCuenta({required this.sesion});
 
   @override
-  State<_PerfilCuenta> createState() => _PerfilCuentaState();
+  State<_PerfilCuenta> createState() =>
+      _PerfilCuentaState();
 }
 
 class _PerfilCuentaState extends State<_PerfilCuenta> {
@@ -205,7 +211,9 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text(dialogContext.t('perfil.cerrarSesion')),
+          title: Text(
+            dialogContext.t('perfil.cerrarSesion'),
+          ),
           content: Text(
             dialogContext.t('perfil.cerrarSesion.pregunta'),
           ),
@@ -214,13 +222,17 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
               onPressed: () {
                 Navigator.pop(dialogContext, false);
               },
-              child: Text(dialogContext.t('comun.cancelar')),
+              child: Text(
+                dialogContext.t('comun.cancelar'),
+              ),
             ),
             FilledButton(
               onPressed: () {
                 Navigator.pop(dialogContext, true);
               },
-              child: Text(dialogContext.t('perfil.cerrarSesion')),
+              child: Text(
+                dialogContext.t('perfil.cerrarSesion'),
+              ),
             ),
           ],
         );
@@ -229,7 +241,8 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
 
     if (confirmar != true) return;
 
-    await UsuarioSesionService.instance.cerrarSesionCompleta();
+    await UsuarioSesionService.instance
+        .cerrarSesionCompleta();
   }
 
   @override
@@ -240,70 +253,114 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
         ? context.t('perfil.viajero')
         : sesion.nombreCompleto;
 
+    final espacioInferior =
+        AppDimensions.navigationBarHeight +
+        AppDimensions.navigationBarBottomMargin +
+        MediaQuery.viewPaddingOf(context).bottom +
+        32;
+
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(
+      padding: EdgeInsets.fromLTRB(
         AppDimensions.pageHorizontal,
+        AppDimensions.pageHorizontal,
+        AppDimensions.pageHorizontal,
+        espacioInferior,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _construirCabecera(sesion, nombre),
 
-          const SizedBox(height: AppDimensions.sectionGap),
+          const SizedBox(
+            height: AppDimensions.sectionGap,
+          ),
 
-          _TituloSeccion(context.t('perfil.miCuenta')),
+          _TituloSeccion(
+            context.t('perfil.miCuenta'),
+          ),
 
-          const SizedBox(height: AppDimensions.spacingMd),
+          const SizedBox(
+            height: AppDimensions.spacingMd,
+          ),
 
           _OpcionCuenta(
             icono: Icons.event_available_rounded,
             titulo: context.t('perfil.misReservas'),
             descripcion: context.t('perfil.misReservas.desc'),
-            onTap: () => _abrir(const MisReservasScreen()),
+            onTap: () => _abrir(
+              const MisReservasScreen(),
+            ),
           ),
 
-          const SizedBox(height: AppDimensions.spacingMd),
+          const SizedBox(
+            height: AppDimensions.spacingMd,
+          ),
 
           _OpcionCuenta(
             icono: Icons.edit_rounded,
             titulo: context.t('perfil.editar'),
             descripcion: context.t('perfil.editar.desc'),
-            onTap: () => _abrir(const EditarPerfilScreen()),
+            onTap: () => _abrir(
+              const EditarPerfilScreen(),
+            ),
           ),
 
-          const SizedBox(height: AppDimensions.spacingMd),
+          const SizedBox(
+            height: AppDimensions.spacingMd,
+          ),
 
           _OpcionCuenta(
             icono: Icons.face_retouching_natural_rounded,
             titulo: Textos.t('Mi avatar cafetero'),
-            descripcion: Textos.t('Personaliza tu avatar de perfil'),
-            onTap: () => _abrir(const CrearAvatarScreen()),
+            descripcion: Textos.t(
+              'Personaliza tu avatar de perfil',
+            ),
+            onTap: () => _abrir(
+              const CrearAvatarScreen(),
+            ),
           ),
 
-          const SizedBox(height: AppDimensions.spacingMd),
+          const SizedBox(
+            height: AppDimensions.spacingMd,
+          ),
 
           _OpcionCuenta(
             icono: Icons.photo_library_rounded,
             titulo: Textos.t('Mi fotografía de perfil'),
-            descripcion: Textos.t('Personaliza tu fotografía de perfil'),
-            onTap: () => _abrir(const FotografiaPerfilScreen()),
+            descripcion: Textos.t(
+              'Personaliza tu fotografía de perfil',
+            ),
+            onTap: () => _abrir(
+              const FotografiaPerfilScreen(),
+            ),
           ),
 
-          const SizedBox(height: AppDimensions.sectionGap),
+          const SizedBox(
+            height: AppDimensions.sectionGap,
+          ),
 
-          _TituloSeccion(context.t('perfil.aplicacion')),
+          _TituloSeccion(
+            context.t('perfil.aplicacion'),
+          ),
 
-          const SizedBox(height: AppDimensions.spacingMd),
+          const SizedBox(
+            height: AppDimensions.spacingMd,
+          ),
 
           _OpcionCuenta(
             icono: Icons.text_fields_rounded,
             titulo: context.t('pref.titulo'),
-            descripcion: context.t('perfil.preferencias.desc'),
-            onTap: () => _abrir(const PreferenciasScreen()),
+            descripcion:
+                context.t('perfil.preferencias.desc'),
+            onTap: () => _abrir(
+              const PreferenciasScreen(),
+            ),
           ),
 
-          const SizedBox(height: AppDimensions.spacingMd),
+          const SizedBox(
+            height: AppDimensions.spacingMd,
+          ),
 
           _OpcionCuenta(
             icono: Icons.folder_open_rounded,
@@ -316,35 +373,51 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
             ),
           ),
 
-          const SizedBox(height: AppDimensions.spacingMd),
+          const SizedBox(
+            height: AppDimensions.spacingMd,
+          ),
 
           _OpcionCuenta(
             icono: Icons.support_agent_rounded,
             titulo: Textos.t(AyudaTextos.titulo),
             descripcion: Textos.t(AyudaTextos.descripcion),
-            onTap: () => _abrir(const AyudaSoporteScreen()),
+            onTap: () => _abrir(
+              const AyudaSoporteScreen(),
+            ),
           ),
 
-          const SizedBox(height: AppDimensions.sectionGap),
+          const SizedBox(
+            height: AppDimensions.sectionGap,
+          ),
 
           SizedBox(
             height: AppDimensions.buttonHeightLarge,
             child: OutlinedButton.icon(
               onPressed: _cerrarSesion,
               icon: const Icon(Icons.logout_rounded),
-              label: Text(context.t('perfil.cerrarSesion')),
+              label: Text(
+                context.t('perfil.cerrarSesion'),
+              ),
             ),
           ),
 
-          const SizedBox(height: AppDimensions.spacingMd),
+          const SizedBox(
+            height: AppDimensions.spacingMd,
+          ),
 
           TextButton.icon(
-            onPressed: () => _abrir(const EliminarCuentaScreen()),
+            onPressed: () => _abrir(
+              const EliminarCuentaScreen(),
+            ),
             style: TextButton.styleFrom(
               foregroundColor: AppColors.error,
             ),
-            icon: const Icon(Icons.delete_outline_rounded),
-            label: Text(context.t('perfil.eliminarCuenta')),
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+            ),
+            label: Text(
+              context.t('perfil.eliminarCuenta'),
+            ),
           ),
         ],
       ),
@@ -359,7 +432,9 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppDimensions.spacingXxl),
+      padding: const EdgeInsets.all(
+        AppDimensions.spacingXxl,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surfaceGreen,
         borderRadius: BorderRadius.circular(
@@ -385,7 +460,9 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
               colorIcono: AppColors.primary,
             ),
           ),
-          const SizedBox(height: AppDimensions.spacingLg),
+          const SizedBox(
+            height: AppDimensions.spacingLg,
+          ),
           Text(
             nombre,
             textAlign: TextAlign.center,
@@ -395,7 +472,9 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: AppDimensions.spacingXs),
+          const SizedBox(
+            height: AppDimensions.spacingXs,
+          ),
           Text(
             sesion.correo,
             textAlign: TextAlign.center,
@@ -462,7 +541,9 @@ class _OpcionCuenta extends StatelessWidget {
             borderRadius: BorderRadius.circular(
               AppDimensions.cardRadius,
             ),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(
+              color: AppColors.border,
+            ),
           ),
           child: Row(
             children: [
@@ -471,10 +552,13 @@ class _OpcionCuenta extends StatelessWidget {
                 color: AppColors.secondary,
                 size: AppDimensions.iconLg,
               ),
-              const SizedBox(width: AppDimensions.spacingMd),
+              const SizedBox(
+                width: AppDimensions.spacingMd,
+              ),
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
                   children: [
                     Text(
                       titulo,
