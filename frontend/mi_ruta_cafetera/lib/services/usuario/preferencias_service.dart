@@ -5,15 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ============================================================
 // PREFERENCIAS DE LA APLICACIÓN
 // ============================================================
-//
-// * Tamaño de texto.
-// * Tipo de letra.
-// * Idioma.
-// * Aceptación de documentos legales.
-//
-// Todas se guardan en el dispositivo mediante SharedPreferences
-// y se restauran al abrir la aplicación.
-// ============================================================
 
 enum TamanoTexto {
   pequeno('pequeno', 'Pequeño', 0.9),
@@ -81,24 +72,25 @@ class PreferenciasService {
   static const String _claveFuente = 'preferencia_fuente';
   static const String _claveIdioma = 'preferencia_idioma';
 
-  // Aceptación de documentos legales.
   static const String _claveDocumentosLegales =
       'aceptacion_documentos_legales_v1';
 
-  final ValueNotifier<TamanoTexto> tamanoTexto = ValueNotifier<TamanoTexto>(
-    TamanoTexto.normal,
-  );
+  // Indica si el usuario ya seleccionó el idioma inicial.
+  static const String _claveIdiomaInicialSeleccionado =
+      'idioma_inicial_seleccionado';
 
-  final ValueNotifier<FuenteApp> fuente = ValueNotifier<FuenteApp>(
-    FuenteApp.predeterminada,
-  );
+  final ValueNotifier<TamanoTexto> tamanoTexto =
+      ValueNotifier<TamanoTexto>(TamanoTexto.normal);
 
-  final ValueNotifier<IdiomaApp> idioma = ValueNotifier<IdiomaApp>(
-    IdiomaApp.es,
-  );
+  final ValueNotifier<FuenteApp> fuente =
+      ValueNotifier<FuenteApp>(FuenteApp.predeterminada);
 
-  // Indica si el usuario ya aceptó los documentos legales.
+  final ValueNotifier<IdiomaApp> idioma =
+      ValueNotifier<IdiomaApp>(IdiomaApp.es);
+
   bool documentosLegalesAceptados = false;
+
+  bool idiomaInicialSeleccionado = false;
 
   // ============================================================
   // RESTAURAR PREFERENCIAS
@@ -123,8 +115,30 @@ class PreferenciasService {
       documentosLegalesAceptados =
           preferencias.getBool(_claveDocumentosLegales) ?? false;
 
+      idiomaInicialSeleccionado =
+          preferencias.getBool(_claveIdiomaInicialSeleccionado) ?? false;
     } catch (e) {
       debugPrint('No se pudieron restaurar las preferencias: $e');
+    }
+  }
+
+  // ============================================================
+  // GUARDAR SELECCIÓN INICIAL DEL IDIOMA
+  // ============================================================
+
+  Future<void> guardarSeleccionInicialIdioma() async {
+    final preferencias = await SharedPreferences.getInstance();
+
+    final guardado = await preferencias.setBool(
+      _claveIdiomaInicialSeleccionado,
+      true,
+    );
+
+    if (guardado) {
+      idiomaInicialSeleccionado = true;
+      debugPrint('Selección inicial del idioma guardada.');
+    } else {
+      throw Exception('No se pudo guardar la selección inicial del idioma.');
     }
   }
 
@@ -162,7 +176,6 @@ class PreferenciasService {
 
     try {
       final preferencias = await SharedPreferences.getInstance();
-
       await preferencias.setString(_claveTamanoTexto, nuevo.id);
     } catch (e) {
       debugPrint('No se pudo guardar la preferencia: $e');
@@ -178,7 +191,6 @@ class PreferenciasService {
 
     try {
       final preferencias = await SharedPreferences.getInstance();
-
       await preferencias.setString(_claveFuente, nueva.id);
     } catch (e) {
       debugPrint('No se pudo guardar la fuente: $e');
@@ -194,10 +206,10 @@ class PreferenciasService {
 
     try {
       final preferencias = await SharedPreferences.getInstance();
-
       await preferencias.setString(_claveIdioma, nuevo.codigo);
     } catch (e) {
       debugPrint('No se pudo guardar el idioma: $e');
+      rethrow;
     }
   }
 }

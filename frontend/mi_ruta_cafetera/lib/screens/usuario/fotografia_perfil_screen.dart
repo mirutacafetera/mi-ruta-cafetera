@@ -1,9 +1,9 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../l10n/textos.dart';
 import '../../models/usuario/usuario_sesion_model.dart';
 import '../../services/usuario/usuario_sesion_service.dart';
 import '../../services/usuario/perfil_usuario_service.dart';
@@ -19,8 +19,7 @@ class FotografiaPerfilScreen extends StatefulWidget {
       _FotografiaPerfilScreenState();
 }
 
-class _FotografiaPerfilScreenState
-    extends State<FotografiaPerfilScreen> {
+class _FotografiaPerfilScreenState extends State<FotografiaPerfilScreen> {
   XFile? _imagenSeleccionada;
   bool _guardando = false;
 
@@ -49,7 +48,7 @@ class _FotografiaPerfilScreenState
       if (!mounted) return;
 
       _mostrarMensaje(
-        'No se pudo seleccionar la fotografía.',
+        Textos.t('No se pudo seleccionar la fotografía.'),
       );
     }
   }
@@ -67,34 +66,32 @@ class _FotografiaPerfilScreenState
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.face_retouching_natural_rounded,
                 color: AppColors.secondary,
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Tu avatar cafetero está activado',
-                  style: TextStyle(fontSize: 18),
+                  Textos.t('Tu avatar cafetero está activado'),
+                  style: const TextStyle(fontSize: 18),
                 ),
               ),
             ],
           ),
-          content: const Text(
-            'Para mostrar la fotografía que acabas de '
-            'seleccionar, necesitamos desactivar tu avatar '
-            'cafetero.\n\n'
-            'No perderás tu avatar. Podrás volver a '
-            'utilizarlo cuando quieras.',
+          content: Text(
+            Textos.t(
+              'Para mostrar la fotografía que acabas de seleccionar, necesitamos desactivar tu avatar cafetero.\n\nNo perderás tu avatar. Podrás volver a utilizarlo cuando quieras.',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext, false);
               },
-              child: const Text('Cancelar'),
+              child: Text(Textos.t('Cancelar')),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -104,8 +101,8 @@ class _FotografiaPerfilScreenState
               onPressed: () {
                 Navigator.pop(dialogContext, true);
               },
-              child: const Text(
-                'Desactivar avatar y guardar fotografía',
+              child: Text(
+                Textos.t('Desactivar avatar y guardar fotografía'),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -130,35 +127,33 @@ class _FotografiaPerfilScreenState
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.delete_outline_rounded,
                 color: Colors.red,
                 size: 27,
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Eliminar fotografía',
-                  style: TextStyle(fontSize: 18),
+                  Textos.t('Eliminar fotografía'),
+                  style: const TextStyle(fontSize: 18),
                 ),
               ),
             ],
           ),
-          content: const Text(
-            '¿Estás segura de que deseas eliminar tu '
-            'fotografía personalizada?\n\n'
-            'La fotografía se eliminará permanentemente. '
-            'Tu foto de Google y tu avatar cafetero '
-            'no serán afectados.',
+          content: Text(
+            Textos.t(
+              '¿Estás segura de que deseas eliminar tu fotografía personalizada?\n\nLa fotografía se eliminará permanentemente. Tu foto de Google y tu avatar cafetero no serán afectados.',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext, false);
               },
-              child: const Text('Cancelar'),
+              child: Text(Textos.t('Cancelar')),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -168,7 +163,7 @@ class _FotografiaPerfilScreenState
               onPressed: () {
                 Navigator.pop(dialogContext, true);
               },
-              child: const Text('Eliminar fotografía'),
+              child: Text(Textos.t('Eliminar fotografía')),
             ),
           ],
         );
@@ -209,12 +204,13 @@ class _FotografiaPerfilScreenState
         });
 
         _mostrarMensaje(
-          '¡Tu fotografía personalizada fue eliminada correctamente!',
+          Textos.t(
+            '¡Tu fotografía personalizada fue eliminada correctamente!',
+          ),
         );
       } else {
         _mostrarMensaje(
-          resultado['mensaje']?.toString() ??
-              'No se pudo eliminar la fotografía.',
+          Textos.t('No se pudo eliminar la fotografía.'),
         );
       }
     } catch (e) {
@@ -225,7 +221,7 @@ class _FotografiaPerfilScreenState
       });
 
       _mostrarMensaje(
-        'Ocurrió un error al eliminar la fotografía.',
+        Textos.t('Ocurrió un error al eliminar la fotografía.'),
       );
     }
   }
@@ -244,7 +240,9 @@ class _FotografiaPerfilScreenState
 
     if (sesion == null) {
       _mostrarMensaje(
-        'Debes iniciar sesión para guardar tu fotografía.',
+        Textos.t(
+          'Debes iniciar sesión para guardar tu fotografía.',
+        ),
       );
       return;
     }
@@ -279,8 +277,7 @@ class _FotografiaPerfilScreenState
           });
 
           _mostrarMensaje(
-            resultadoAvatar['mensaje']?.toString() ??
-                'No se pudo desactivar el avatar.',
+            Textos.t('No se pudo desactivar el avatar.'),
           );
 
           return;
@@ -299,9 +296,11 @@ class _FotografiaPerfilScreenState
 
       if (resultado['exito'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              '¡Fotografía actualizada correctamente!',
+              Textos.t(
+                '¡Fotografía actualizada correctamente!',
+              ),
             ),
             backgroundColor: AppColors.primary,
           ),
@@ -310,8 +309,7 @@ class _FotografiaPerfilScreenState
         Navigator.pop(context, true);
       } else {
         _mostrarMensaje(
-          resultado['mensaje']?.toString() ??
-              'No se pudo guardar la fotografía.',
+          Textos.t('No se pudo guardar la fotografía.'),
         );
       }
     } catch (e) {
@@ -322,7 +320,7 @@ class _FotografiaPerfilScreenState
       });
 
       _mostrarMensaje(
-        'Ocurrió un error al guardar la fotografía.',
+        Textos.t('Ocurrió un error al guardar la fotografía.'),
       );
     }
   }
@@ -413,9 +411,9 @@ class _FotografiaPerfilScreenState
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.textOnDark,
         elevation: 0,
-        title: const Text(
-          'Mi fotografía de perfil',
-          style: TextStyle(
+        title: Text(
+          Textos.t('Mi fotografía de perfil'),
+          style: const TextStyle(
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -455,6 +453,7 @@ class _FotografiaPerfilScreenState
                             .withValues(alpha: 0.13),
                       ),
                     ),
+
                     Positioned(
                       bottom: 0,
                       left: 5,
@@ -543,25 +542,28 @@ class _FotografiaPerfilScreenState
                         color: AppColors.border,
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.image_rounded,
                           color: AppColors.primary,
                           size: 43,
                         ),
-                        SizedBox(width: 18),
+
+                        const SizedBox(width: 18),
+
                         Expanded(
                           child: Text(
-                            'Seleccionar fotografía',
-                            style: TextStyle(
+                            Textos.t('Seleccionar fotografía'),
+                            style: const TextStyle(
                               color: AppColors.primary,
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
-                        Icon(
+
+                        const Icon(
                           Icons.chevron_right_rounded,
                           color: AppColors.primary,
                           size: 30,
@@ -611,8 +613,8 @@ class _FotografiaPerfilScreenState
                         ),
                   label: Text(
                     _guardando
-                        ? 'Procesando fotografía...'
-                        : 'Guardar fotografía',
+                        ? Textos.t('Procesando fotografía...')
+                        : Textos.t('Guardar fotografía'),
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,

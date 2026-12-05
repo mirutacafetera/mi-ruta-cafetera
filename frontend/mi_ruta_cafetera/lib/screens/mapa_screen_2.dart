@@ -464,7 +464,7 @@ class _MapaScreen2State extends State<MapaScreen2> {
 
     final sitios = _rutaController.rutaGuardadaSitios;
 
-    if (sitios.length < 2) {
+    if (sitios.isEmpty) {
       return;
     }
 

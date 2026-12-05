@@ -1,6 +1,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import '../../l10n/textos.dart';
+import '../../services/usuario/preferencias_service.dart';
 import '../../theme/app_colors.dart';
 
 class AutorizacionDatosScreen extends StatefulWidget {
@@ -22,8 +25,14 @@ class _AutorizacionDatosScreenState
     extends State<AutorizacionDatosScreen> {
   bool _aceptaAutorizacion = false;
 
+  String _textoIdioma(bool ingles, String espanol, String english) {
+    return ingles ? english : espanol;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final ingles = IdiomaScope.of(context) == IdiomaApp.en;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: AppColors.primary,
@@ -35,7 +44,7 @@ class _AutorizacionDatosScreenState
         body: SafeArea(
           child: Column(
             children: [
-              _encabezado(),
+              _encabezado(ingles),
               Expanded(
                 child: Container(
                   width: double.infinity,
@@ -45,19 +54,19 @@ class _AutorizacionDatosScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _presentacion(),
+                        _presentacion(ingles),
                         const SizedBox(height: 20),
-                        _textoAutorizacion(),
+                        _textoAutorizacion(ingles),
                         const SizedBox(height: 18),
-                        _derechosUsuario(),
+                        _derechosUsuario(ingles),
                         const SizedBox(height: 20),
-                        _casillaAutorizacion(),
+                        _casillaAutorizacion(ingles),
                       ],
                     ),
                   ),
                 ),
               ),
-              _navegacionInferior(),
+              _navegacionInferior(ingles),
             ],
           ),
         ),
@@ -66,7 +75,7 @@ class _AutorizacionDatosScreenState
   }
 
   // ENCABEZADO
-  Widget _encabezado() {
+  Widget _encabezado(bool ingles) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 23),
@@ -92,11 +101,11 @@ class _AutorizacionDatosScreenState
             ),
           ),
           const SizedBox(width: 13),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'MI RUTA CAFETERA',
                   style: TextStyle(
                     color: Colors.white,
@@ -105,10 +114,14 @@ class _AutorizacionDatosScreenState
                     letterSpacing: 1.1,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  'Autorización y protección de datos',
-                  style: TextStyle(
+                  _textoIdioma(
+                    ingles,
+                    'Autorización y protección de datos',
+                    'Data Authorization and Protection',
+                  ),
+                  style: const TextStyle(
                     color: Colors.white70,
                     fontSize: 12,
                   ),
@@ -122,7 +135,7 @@ class _AutorizacionDatosScreenState
   }
 
   // PRESENTACIÓN
-  Widget _presentacion() {
+  Widget _presentacion(bool ingles) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -143,9 +156,13 @@ class _AutorizacionDatosScreenState
               color: AppColors.primary.withValues(alpha: 0.09),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Text(
-              'DOCUMENTO 03 DE 03',
-              style: TextStyle(
+            child: Text(
+              _textoIdioma(
+                ingles,
+                'DOCUMENTO 03 DE 03',
+                'DOCUMENT 03 OF 03',
+              ),
+              style: const TextStyle(
                 color: AppColors.primary,
                 fontWeight: FontWeight.bold,
                 fontSize: 10,
@@ -154,9 +171,13 @@ class _AutorizacionDatosScreenState
             ),
           ),
           const SizedBox(height: 15),
-          const Text(
-            'Autorización de tratamiento de datos personales',
-            style: TextStyle(
+          Text(
+            _textoIdioma(
+              ingles,
+              'Autorización de tratamiento de datos personales',
+              'Authorization for the Processing of Personal Data',
+            ),
+            style: const TextStyle(
               color: AppColors.textPrimary,
               fontSize: 23,
               height: 1.25,
@@ -164,9 +185,13 @@ class _AutorizacionDatosScreenState
             ),
           ),
           const SizedBox(height: 9),
-          const Text(
-            'Aplicación Mi Ruta Cafetera',
-            style: TextStyle(
+          Text(
+            _textoIdioma(
+              ingles,
+              'Aplicación Mi Ruta Cafetera',
+              'Mi Ruta Cafetera Application',
+            ),
+            style: const TextStyle(
               color: AppColors.coffee,
               fontSize: 15,
               fontWeight: FontWeight.w600,
@@ -178,33 +203,58 @@ class _AutorizacionDatosScreenState
   }
 
   // AUTORIZACIÓN EXPRESA
-  Widget _textoAutorizacion() {
+  Widget _textoAutorizacion(bool ingles) {
     return _tarjeta(
       icono: Icons.description_outlined,
-      titulo: 'Autorización expresa',
-      contenido:
-          'Al marcar la casilla de aceptación, autorizo de manera previa, '
-          'expresa e informada a Ana María Ramos, Sofía Durán Medina y '
-          'Elver Mauricio Fernández, responsables de Mi Ruta Cafetera, '
-          'para realizar el tratamiento de mis datos personales conforme '
-          'a la Política de Tratamiento de Datos Personales y a la '
-          'legislación colombiana aplicable.',
+      titulo: _textoIdioma(
+        ingles,
+        'Autorización expresa',
+        'Express Authorization',
+      ),
+      contenido: _textoIdioma(
+        ingles,
+        'Al marcar la casilla de aceptación, autorizo de manera previa, '
+            'expresa e informada a Ana María Ramos, Sofía Durán Medina y '
+            'Elver Mauricio Fernández, responsables de Mi Ruta Cafetera, '
+            'para realizar el tratamiento de mis datos personales conforme '
+            'a la Política de Tratamiento de Datos Personales y a la '
+            'legislación colombiana aplicable.',
+        'By checking the acceptance box, I hereby give my prior, '
+            'express and informed authorization to Ana María Ramos, '
+            'Sofía Durán Medina and Elver Mauricio Fernández, the persons '
+            'responsible for Mi Ruta Cafetera, to process my personal data '
+            'in accordance with the Personal Data Processing Policy and '
+            'applicable Colombian legislation.',
+      ),
     );
   }
 
   // FINALIDADES DEL TRATAMIENTO
-  Widget _derechosUsuario() {
+  Widget _derechosUsuario(bool ingles) {
     return _tarjeta(
       icono: Icons.shield_outlined,
-      titulo: '¿Para qué se utilizarán mis datos?',
-      contenido:
-          'Mis datos podrán utilizarse para crear y administrar mi cuenta, '
-          'verificar mi correo, gestionar mi perfil, favoritos, visitas, '
-          'rutas, reservas y reseñas, atender solicitudes y ofrecer las '
-          'funcionalidades turísticas de la aplicación.\n\n'
-          'También autorizo el tratamiento de mi ubicación cuando conceda '
-          'el permiso correspondiente y el uso de la información necesaria '
-          'para las funciones de mapas, rutas y recomendaciones.',
+      titulo: _textoIdioma(
+        ingles,
+        '¿Para qué se utilizarán mis datos?',
+        'How Will My Data Be Used?',
+      ),
+      contenido: _textoIdioma(
+        ingles,
+        'Mis datos podrán utilizarse para crear y administrar mi cuenta, '
+            'verificar mi correo, gestionar mi perfil, favoritos, visitas, '
+            'rutas, reservas y reseñas, atender solicitudes y ofrecer las '
+            'funcionalidades turísticas de la aplicación.\n\n'
+            'También autorizo el tratamiento de mi ubicación cuando conceda '
+            'el permiso correspondiente y el uso de la información necesaria '
+            'para las funciones de mapas, rutas y recomendaciones.',
+        'My data may be used to create and manage my account, verify my '
+            'email address, manage my profile, favorites, visits, routes, '
+            'reservations and reviews, handle requests and provide the '
+            'application’s tourism features.\n\n'
+            'I also authorize the processing of my location when I grant '
+            'the corresponding permission and the use of the information '
+            'necessary for maps, routes and recommendation features.',
+      ),
     );
   }
 
@@ -268,7 +318,7 @@ class _AutorizacionDatosScreenState
   }
 
   // CASILLA DE ACEPTACIÓN
-  Widget _casillaAutorizacion() {
+  Widget _casillaAutorizacion(bool ingles) {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
@@ -292,10 +342,15 @@ class _AutorizacionDatosScreenState
         checkColor: Colors.white,
         contentPadding: EdgeInsets.zero,
         controlAffinity: ListTileControlAffinity.leading,
-        title: const Text(
-          'He leído y autorizo el tratamiento de mis datos personales '
-          'en los términos aquí descritos y en la política de privacidad.',
-          style: TextStyle(
+        title: Text(
+          _textoIdioma(
+            ingles,
+            'He leído y autorizo el tratamiento de mis datos personales '
+                'en los términos aquí descritos y en la política de privacidad.',
+            'I have read and authorize the processing of my personal data '
+                'under the terms described here and in the privacy policy.',
+          ),
+          style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 13,
             height: 1.5,
@@ -307,7 +362,7 @@ class _AutorizacionDatosScreenState
   }
 
   // BOTONES INFERIORES
-  Widget _navegacionInferior() {
+  Widget _navegacionInferior(bool ingles) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
       decoration: BoxDecoration(
@@ -329,7 +384,13 @@ class _AutorizacionDatosScreenState
                 Icons.arrow_back_rounded,
                 size: 18,
               ),
-              label: const Text('Atrás'),
+              label: Text(
+                _textoIdioma(
+                  ingles,
+                  'Atrás',
+                  'Back',
+                ),
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primary,
                 side: const BorderSide(
@@ -352,7 +413,13 @@ class _AutorizacionDatosScreenState
                 Icons.check_circle_outline,
                 size: 18,
               ),
-              label: const Text('Aceptar y continuar'),
+              label: Text(
+                _textoIdioma(
+                  ingles,
+                  'Aceptar y continuar',
+                  'Accept and Continue',
+                ),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../l10n/textos.dart';
@@ -313,8 +312,10 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
 
           _OpcionCuenta(
             icono: Icons.face_retouching_natural_rounded,
-            titulo: 'Mi avatar cafetero',
-            descripcion: 'Personaliza tu avatar de perfil',
+            titulo: Textos.t('Mi avatar cafetero'),
+            descripcion: Textos.t(
+              'Personaliza tu avatar de perfil',
+            ),
             onTap: () => _abrir(
               const CrearAvatarScreen(),
             ),
@@ -326,8 +327,10 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
 
           _OpcionCuenta(
             icono: Icons.photo_library_rounded,
-            titulo: 'Mi fotografía de perfil',
-            descripcion: 'Personaliza tu fotografía de perfil',
+            titulo: Textos.t('Mi fotografía de perfil'),
+            descripcion: Textos.t(
+              'Personaliza tu fotografía de perfil',
+            ),
             onTap: () => _abrir(
               const FotografiaPerfilScreen(),
             ),
@@ -361,9 +364,10 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
 
           _OpcionCuenta(
             icono: Icons.folder_open_rounded,
-            titulo: 'Información y documentos',
-            descripcion:
-                'Consulta la política de datos, los términos y el manual de usuario',
+            titulo: Textos.t('Información y documentos'),
+            descripcion: Textos.t(
+              'Consulta la política de datos, los términos y el manual de usuario',
+            ),
             onTap: () => _abrir(
               const InformacionDocumentosScreen(),
             ),
@@ -375,8 +379,8 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
 
           _OpcionCuenta(
             icono: Icons.support_agent_rounded,
-            titulo: AyudaTextos.titulo,
-            descripcion: AyudaTextos.descripcion,
+            titulo: Textos.t(AyudaTextos.titulo),
+            descripcion: Textos.t(AyudaTextos.descripcion),
             onTap: () => _abrir(
               const AyudaSoporteScreen(),
             ),
@@ -439,7 +443,7 @@ class _PerfilCuentaState extends State<_PerfilCuenta> {
       ),
       child: Column(
         children: [
-          Container(  
+          Container(
             padding: const EdgeInsets.all(2),
             decoration: const BoxDecoration(
               color: AppColors.secondary,
